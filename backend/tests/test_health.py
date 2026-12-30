@@ -8,7 +8,7 @@ from app.main import app
 def test_health():
     async def request():
         async with httpx.AsyncClient(
-            transport=httpx.ASGITransport(app=app), base_url="http://test"
+            transport=httpx.ASGITransport(app=app), base_url="http://localhost"
         ) as client:
             return await client.get("/health")
 

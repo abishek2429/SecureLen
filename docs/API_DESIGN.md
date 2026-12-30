@@ -1,0 +1,58 @@
+# SecureLen API v1
+
+The HTTP contract lives under /api/v1. Breaking changes require another major version. The FastAPI factory composes thin routes in app/api.py, explicit Pydantic input and output models in schemas.py, account and project services, and request-scoped SQLAlchemy sessions. Services own transactions. Closing the session rolls back uncommitted work. Providers remain behind ports.py. The landing page remains independent.
+
+## Contracts
+
+Send JSON and use UTC ISO timestamps and UUID identifiers. Development OpenAPI, Swagger and ReDoc are at /openapi.json, /docs and /redoc. Production defaults to hiding all three. DOCS_ENABLED can override either default.
+
+| Method and suffix | Credential | Body and result |
+|---|---|---|
+| POST /auth/register | Public | email, password, display_name → 201 profile |
+| POST /auth/login | Public | email, password → 200 token and cookie |
+| POST /auth/refresh | Refresh cookie | Empty → 200 replacement token and cookie |
+| POST /auth/logout | Refresh cookie | Empty → 204 and cookie deletion |
+| GET /users/me | Bearer | 200 profile with id, email, display_name, created_at |
+| PATCH /users/me | Bearer | display_name → 200 profile |
+| POST /projects | Bearer | name and optional description → 201 project |
+| GET /projects | Bearer | 200 page of active projects |
+| GET /projects/{project_id} | Bearer | 200 project with id, name, description, created_at |
+| PATCH /projects/{project_id} | Bearer | name and/or description → 200 project |
+| DELETE /projects/{project_id} | Bearer | 204 archival, name stays reserved |
+| GET /health/live | Public | 200 process liveness, also available at /health |
+| GET /health/ready | Public | 200 for reachable migrated PostgreSQL and Redis, else 503 |
+
+Names are trimmed and limited to 1–120 characters. Descriptions accept up to 2,000 characters or null to clear. Unknown write fields are rejected. Pages return items, total, limit (default 20, range 1–100) and offset (default 0, maximum 1,000,000). Results sort by creation descending then ID ascending. Concurrent writes may shift offsets.
+
+## Authentication and access
+
+Every auth POST requires the custom header `X-SecureLen: 1`. Browser requests with Origin must match an explicit configured origin. Credentialed CORS preflight and SameSite Strict cookies protect cookie operations. Use the same site for client and API, include cookies with fetch credentials, keep the access token only in memory and send `Authorization: Bearer <access_token>` for protected resources. No persistent browser storage. Use localhost consistently instead of mixing hostnames.
+
+Emails are lowercased. Passwords are 12–256 characters, hashed with Argon2id. Registration does not log in. Login returns access_token, token_type and expires_in seconds. Random 256-bit bearer and refresh credentials are independently generated. PostgreSQL stores SHA-256 digests only. Access lasts at most ten minutes. Refresh is host-only, HttpOnly, path /api/v1/auth, Secure in production and valid for a fixed seven-day session. Serialize client renewals. A row lock makes rotation single-use and immediately invalidates both old credentials. Reuse fails with 401. A lost rotation response requires login again. Logout revokes that session only. Active status is checked on each authenticated lookup. Already authorized in-flight operations may finish. There is no JWT signing key, external identity, email verification, recovery or automated expired-session cleanup.
+
+The projects.owned query scopes projects to authenticated owner and active state. Repository, scan, vulnerability and remediation access inherits that predicate via explicit joins. Future team membership belongs in that policy. Nonexistent, archived and foreign IDs return the same 404. Archive holds the row and all historical references. See [GitHub App routes](GITHUB_INTEGRATION.md) for repository and installation contracts. Scans and findings remain future work.
+
+## Errors and operational controls
+
+Application errors use this shape, with the same server-generated ID in X-Request-ID.
+
+```json
+{"code":"invalid_input","message":"Request validation failed","request_id":"<id>"}
+```
+
+400 invalid host, 401 invalid credentials, 403 origin/header denial, 404 missing resource, 405 unsupported method, 408 request timeout, 409 duplicate or integrity conflict, 413 oversized request, 422 invalid fields, 429 throttle, 500 unexpected failure, 503 dependency unavailable. CORS preflight failures and upstream transport errors can have different bodies.
+
+Requests are limited to 64 KiB while reading and a 12-second cooperative deadline. Readiness has a four-second response budget. It queries the session table and pings Redis, without checking worker availability. Python timeouts cannot stop running synchronous work. Enforce TLS, connection limits, request buffering, hard deadlines, concurrency and trusted proxy addresses at ingress. Never trust arbitrary forwarded IP headers. Disable raw access logs and redact query strings and credentials upstream. Application logs record the route template, status, duration and request ID.
+
+ENVIRONMENT=production enables Secure cookies and HSTS. Set ALLOWED_HOSTS to exact DNS names and ORIGINS to canonical HTTPS origins without trailing slashes (both JSON arrays). Production requires trusted private service networking, restricted database and Redis roles, encrypted transport and separate secret provisioning before exposure. Local Compose uses bootstrap privileges. The shared Redis throttle allows AUTH_LIMIT requests per client IP in a 60-second window across auth endpoints (default 20). It fails closed on Redis errors. Add gateway throttling for malformed traffic and distributed abuse. Protect registration against enumeration and abuse before public use.
+
+## Background work
+
+The worker accepts JSON from a trusted Redis broker. Restrict producers and worker credentials. Register explicit names and route only opaque job references. Queues use the securelen. prefix with internal, repositories, baseline, incremental, red, blue and reports suffixes. Only securelen.diagnostic is implemented. It sets securelen:diagnostic to ok for 30 seconds. No public dispatch endpoint or result backend. Use the local worker command in README and submit from backend with
+
+```sh
+uv run python -c 'from app.worker import worker; worker.tasks["securelen.diagnostic"].delay()'
+uv run python -c 'from app.infrastructure import store; print(store().get("securelen:diagnostic"))'
+```
+
+Diagnostic retries transient Redis failures twice with backoff. Hard timeout TASK_TIMEOUT defaults to 120 seconds with soft timeout five seconds earlier. Use prefork for time limits. Future work must be idempotent across retries, validate ownership and job scope again, avoid sensitive task arguments and publish a baseline only after successful complete processing with a matching branch version. Worker failure must preserve the previous baseline.
