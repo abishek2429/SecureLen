@@ -88,3 +88,7 @@ Check [readiness](http://localhost:8000/api/v1/health/ready) and [interactive AP
 ## Phase 4 GitHub App
 
 [Register and configure the optional GitHub App](docs/GITHUB_INTEGRATION.md) to discover repositories, verify access and configure monitored branches. Upgrade the database even when GitHub is disabled. The metadata integration does not clone, scan or receive webhooks.
+
+## Phase 5 repository synchronization
+
+Read [repository synchronization](docs/REPOSITORY_SYNC.md) before connecting a real repository. Connections now queue an initial retrieval. Configure the separate private storage volume and run the repositories worker in addition to the API. This worker retrieves authorized source and prepares commit snapshots only. No security assessment or webhook processing runs.

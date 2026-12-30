@@ -1,6 +1,6 @@
 # GitHub App integration
 
-Phase 4 connects metadata and records monitoring intent. There is no checkout, file download for analysis, webhook listener, synchronization, scan dispatch or automatic assessment. The React landing page does not implement an integration UI.
+Phase 4 connects metadata and records monitoring intent. Phase 5 adds [queued repository synchronization](REPOSITORY_SYNC.md) after connection. No webhook listener or assessment runs. The React landing page does not implement an integration UI.
 
 ## Register a development App
 
@@ -36,7 +36,7 @@ App JWTs use RS256 with client ID as issuer and clock skew allowance. Installati
 
 ## Run and verify manually
 
-Start the documented local PostgreSQL and Redis services. From backend run `uv sync --locked`, `uv run alembic upgrade head` and `uv run uvicorn app.main:app --no-access-log`. No worker is required. In the same browser use /docs or an authorized first-party client. Register, log in using X-SecureLen set to 1, authorize Swagger with the temporary SecureLen access token and create a project. Keep provider secrets out of the browser.
+Start the documented local PostgreSQL and Redis services. From backend run `uv sync --locked`, `uv run alembic upgrade head` and `uv run uvicorn app.main:app --no-access-log`. Run the repositories worker for synchronization. In the same browser use /docs or an authorized first-party client. Register, log in using X-SecureLen set to 1, authorize Swagger with the temporary SecureLen access token and create a project. Keep provider secrets out of the browser.
 
 All paths below are relative to /api/v1. G denotes /integrations/github. All calls except the two callbacks require bearer authentication.
 

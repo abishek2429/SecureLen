@@ -48,7 +48,7 @@ ENVIRONMENT=production enables Secure cookies and HSTS. Set ALLOWED_HOSTS to exa
 
 ## Background work
 
-The worker accepts JSON from a trusted Redis broker. Restrict producers and worker credentials. Register explicit names and route only opaque job references. Queues use the securelen. prefix with internal, repositories, baseline, incremental, red, blue and reports suffixes. Only securelen.diagnostic is implemented. It sets securelen:diagnostic to ok for 30 seconds. No public dispatch endpoint or result backend. Use the local worker command in README and submit from backend with
+The worker accepts JSON from a trusted Redis broker. Restrict producers and worker credentials. Register explicit names and route only opaque job references. Queues use the securelen. prefix with internal, repositories, baseline, incremental, red, blue and reports suffixes. The internal diagnostic and [repository synchronization tasks](REPOSITORY_SYNC.md) are implemented. It sets securelen:diagnostic to ok for 30 seconds. No public dispatch endpoint or result backend. Use the local worker command in README and submit from backend with
 
 ```sh
 uv run python -c 'from app.worker import worker; worker.tasks["securelen.diagnostic"].delay()'
@@ -56,3 +56,4 @@ uv run python -c 'from app.infrastructure import store; print(store().get("secur
 ```
 
 Diagnostic retries transient Redis failures twice with backoff. Hard timeout TASK_TIMEOUT defaults to 120 seconds with soft timeout five seconds earlier. Use prefork for time limits. Future work must be idempotent across retries, validate ownership and job scope again, avoid sensitive task arguments and publish a baseline only after successful complete processing with a matching branch version. Worker failure must preserve the previous baseline.
+See [synchronization API](REPOSITORY_SYNC.md#api) for asynchronous requests, job inspection, commits and inventories.

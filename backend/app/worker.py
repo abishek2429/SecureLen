@@ -7,6 +7,7 @@ from redis.exceptions import TimeoutError as RedisTimeoutError
 
 from app.config import Settings, configure_logging
 from app.infrastructure import redis_url, store
+from app.sync.jobs import TASKS
 
 
 def create_worker():
@@ -27,6 +28,7 @@ def create_worker():
             )
         ),
         task_default_queue="securelen.internal",
+        task_routes={"securelen.sync.*": {"queue": "securelen.repositories"}},
         task_create_missing_queues=False,
         task_serializer="json",
         accept_content=["json"],
@@ -43,6 +45,7 @@ def create_worker():
 
     @worker.task(
         name="securelen.diagnostic",
+        shared=False,
         autoretry_for=(RedisConnectionError, RedisTimeoutError),
         retry_backoff=True,
         max_retries=2,
@@ -50,7 +53,29 @@ def create_worker():
     def diagnostic():
         store().set("securelen:diagnostic", "ok", ex=30)
 
+    for operation, suffix in TASKS.items():
+        register_sync(worker, operation, suffix)
     return worker
+
+
+def register_sync(worker, operation, suffix):
+    from app.sync.engine import run
+    from app.sync.storage import Limits
+
+    timeout = Limits().job_timeout
+
+    @worker.task(
+        bind=True,
+        name="securelen.sync." + suffix,
+        shared=False,
+        max_retries=2,
+        time_limit=timeout,
+        soft_time_limit=max(1, timeout - 5),
+        acks_late=True,
+    )
+    def synchronize(self, job_id):
+        if run(job_id, operation):
+            raise self.retry(countdown=10 * 2**self.request.retries)
 
 
 worker = create_worker()

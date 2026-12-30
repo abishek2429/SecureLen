@@ -29,3 +29,7 @@ Keep versioned routes thin, whitelist input and output fields, and derive owners
 ## GitHub integration
 
 Keep GitHub calls in the fixed-origin adapter. Never trust callback IDs or repository names as authority. Check current user, active project, installation membership, immutable owner and repository IDs, and assessment authority. Keep provider credentials and callback queries out of logs, responses and task arguments. Only observed heads change on connection. Preserve historical baselines. Use mock transports for GitHub tests unless an authorized live test App and repository are explicitly provided.
+
+## Repository synchronization
+
+Use only the restricted Git adapter and verified GitHub metadata. Never check out or execute submitted content. Keep repository storage outside the checkout and credentials out of Git arguments, cache and messages. Publish jobs after commit, verify active grants again in workers, fence writes with leases and branch versions, and hold a shared reader lease for snapshot use. Synchronization must never advance security baselines. Test with synthetic Git fixtures and disposable services.

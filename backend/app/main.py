@@ -7,6 +7,7 @@ from app.config import Settings, configure_logging
 from app.github import routes as github
 from app.schemas import Error
 from app.security import ERRORS, EXCEPTIONS, SecurityMiddleware, handle
+from app.sync.routes import router as synchronization
 
 
 def create_app():
@@ -43,6 +44,7 @@ def create_app():
         api.health,
         github.integration,
         github.repositories,
+        synchronization,
     ):
         app.include_router(
             router,

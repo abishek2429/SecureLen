@@ -43,3 +43,4 @@ The protocols in app/ports.py separate tools and AI providers. Future Semgrep, G
 
 Branch policy, graph storage scaling, dynamic import handling, impact thresholds, finding identity across moves, evidence retention and isolation technology require evaluation. Compare targeted and complete runs on identical authorized revisions with matching tool versions before trusting scope reductions. Measure coverage disagreements alongside runtime.
 Phase 4 separates [GitHub integration](GITHUB_INTEGRATION.md) into HTTP routes, provider transport, configuration, credential management and owner-scoped connection services. Only provider metadata crosses this boundary.
+Phase 5 adds an asynchronous repository queue and [private bare caches and snapshots](REPOSITORY_SYNC.md). The API never invokes Git. Only observed and synchronized branch state can advance during intake.

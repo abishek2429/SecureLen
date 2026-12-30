@@ -13,3 +13,7 @@ Local development assumes a trusted workstation and Docker operator. Compose pub
 ## GitHub App trust boundary
 
 [GitHub integration](GITHUB_INTEGRATION.md) uses encrypted user grants, one-time browser and session challenges, fixed provider hosts and repository-restricted installation credentials. Limit callback traffic at ingress and redact query strings. Installation IDs and observed heads never convey assessment authority. Treat returned metadata as untrusted display text. Keep signing and encryption keys outside Git and the database.
+
+## Source storage
+
+The repositories worker is a separate trust boundary. Use a dedicated UID, private quota-limited POSIX volume, fixed Git binary and restricted network. Treat paths, blobs and commit messages as hostile. Never use snapshot content as executable input or publish it as static assets. See [worker isolation and limits](REPOSITORY_SYNC.md#credentials-and-resource-controls).
