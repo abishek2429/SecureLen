@@ -45,3 +45,7 @@ Use only the restricted Git adapter and verified GitHub metadata. Never check ou
 Before substantial development, apply securelen-oss-research and consult docs/OPEN_SOURCE_STRATEGY.md. Reuse working modules, maintained libraries and supported interfaces. Justify custom engines, new dependencies and separate services against simpler alternatives. Pin approved versions in locks or by digest. Track provenance, license obligations and attribution for software, rules and data in docs/THIRD_PARTY_COMPONENTS.md.
 
 Select securelen-scanner-integration for tool boundaries, securelen-code-intelligence for graph inputs, securelen-incremental-analysis for coverage decisions, securelen-security-review for platform controls and securelen-testing for project verification. Preserve per-tool scope and exclusions. Widen uncertain scope, retain unassessed findings and never advance a trusted branch baseline on partial, failed or stale work.
+
+## Push delivery
+
+Verify GitHub HMAC over bounded original bytes before parsing. Keep global receipt deduplication and per-connection dispatch atomic. Publish only committed work. Preserve authorization rechecks, immutable targets and deletion checks. Never log signatures or store raw payloads. Use signed synthetic events and disposable services for tests.

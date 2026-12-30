@@ -325,7 +325,8 @@ class Remediation(Record):
 
 class WebhookEvent(Record):
     __tablename__ = "webhook_events"
-    repository_id: Mapped[UUID] = col(ForeignKey("repositories.id"), index=True)
+    body_digest: Mapped[str | None] = col(unique=True)
+    repository_id: Mapped[UUID | None] = col(ForeignKey("repositories.id"), index=True)
     provider: Mapped[str]
     delivery_id: Mapped[str]
     event_type: Mapped[str]
@@ -388,7 +389,8 @@ class SynchronizationJob(Record):
             name="lifecycle",
         ),
         Check(
-            "operation IN ('INITIAL','FETCH','SNAPSHOT','CLEANUP')", name="operation"
+            "operation IN ('INITIAL','FETCH','SNAPSHOT','CLEANUP','CHECK_BRANCH')",
+            name="operation",
         ),
         Index(None, "repository_id", "created_at"),
         Index(
@@ -413,4 +415,27 @@ class RepositorySnapshot(Record):
         revision(),
         Unique("repository_id", "sha"),
         Check("status IN ('AVAILABLE','REMOVED','INVALID')", name="state"),
+    )
+
+
+class WebhookDispatch(Record):
+    """Durable per-connection work. One delivery may concern several projects."""
+
+    __tablename__ = "webhook_dispatches"
+    event_id: Mapped[UUID] = col(ForeignKey("webhook_events.id"))
+    repository_id: Mapped[UUID]
+    branch_id: Mapped[UUID]
+    installation_id: Mapped[int] = col(BigInteger)
+    connected_at: Mapped[datetime]
+    target_sha: Mapped[str | None]
+    job_id: Mapped[UUID | None] = col(ForeignKey("synchronization_jobs.id"))
+    status: Mapped[e.Processing] = choice(e.Processing)
+    attempts: Mapped[int] = col(default=0)
+    due_at: Mapped[datetime | None] = col(index=True)
+    __table_args__ = (
+        Unique("event_id", "repository_id"),
+        FK(
+            ["repository_id", "branch_id"],
+            ["repository_branches.repository_id", "repository_branches.id"],
+        ),
     )

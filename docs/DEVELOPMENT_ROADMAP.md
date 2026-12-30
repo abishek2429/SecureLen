@@ -8,16 +8,16 @@ Follow [project state](PROJECT_STATE.md) for the next incomplete prompt. Deliver
 
 ### Prompt 06
 
-Incomplete. Reuse the GitHub App, WebhookEvent, PostgreSQL transactions, Celery and existing sync scheduler. Review [GitHub configuration](GITHUB_INTEGRATION.md), [job semantics](REPOSITORY_SYNC.md) and current official webhook documentation before implementation.
+Implemented and verified locally with signed fixtures, PostgreSQL, Redis, Celery, local Git and mocked GitHub. [Live delivery verification](GITHUB_INTEGRATION.md#push-webhooks) remains outstanding.
 
 - Accept bounded deliveries with configured signature verification over original bytes before parsing. Reject missing or invalid signatures. Persist minimal validated metadata and enforce provider delivery uniqueness under concurrency. Never store raw payloads or credentials.
-- Resolve installation, immutable repository identity and monitored branch against active grants. The same external repository may have several local connections. WebhookEvent currently references one connection. Design idempotent per-connection dispatch without leaking data or losing authorized recipients.
+- Resolve installation, immutable repository identity and monitored branch against active grants. The same external repository may have several local connections. Use a global WebhookEvent with idempotent per-connection dispatch without leaking data or losing authorized recipients.
 - Commit before publication. Recover failed publication and retry safely. Reauthorize on workers. Synchronize the exact push target. Handle branch deletion without fetching a zero SHA and prevent stale state after rapid or non-linear pushes. No assessment or baseline advancement.
 - Accept when signed fixture deliveries reach the existing synchronization workflow, invalid and unauthorized events cause no jobs, and duplicate, replay, multi-project, revoked access, deletion, ordering and recovery tests pass. Document setup and distinguish local verification from live delivery.
 
 ## Remaining prompts
 
-Phase 2 covers open-source security tools (07–08), phase 3 core intelligence (09–11), phase 4 evidence review and remediation (12–15), and phase 5 platform delivery (16–18). All remain pending.
+Phase 2 covers open-source security tools (07–08), phase 3 core intelligence (09–11), phase 4 evidence review and remediation (12–15), and phase 5 platform delivery (16–18). All remain pending. Prompt 07 is next.
 
 | Prompt | Prerequisites | Prefer to reuse | Acceptance evidence |
 |---|---|---|---|

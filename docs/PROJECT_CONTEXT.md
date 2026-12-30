@@ -12,3 +12,4 @@ Use [project state](PROJECT_STATE.md) for current status and continuation. These
 - Phase 5 adds authorized Git synchronization. See REPOSITORY_SYNC.md for the dedicated securelen.repositories worker, filesystem and lock requirements. No scans or webhook processing.
 
 - Prompt 06A records the open-source-first strategy and revised roadmap. Prompt 06 has delivery persistence only. Webhook processing remains outstanding before continuous assessments. See IMPLEMENTATION_AUDIT.md.
+- Prompt 06 completed after 06A. Signed GitHub pushes enqueue exact-commit synchronization through durable per-connection dispatches. See GITHUB_INTEGRATION.md. Live delivery remains unverified.

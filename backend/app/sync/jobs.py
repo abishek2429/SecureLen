@@ -22,6 +22,7 @@ TASKS = {
     "FETCH": "fetch",
     "SNAPSHOT": "snapshot",
     "CLEANUP": "cleanup",
+    "CHECK_BRANCH": "check_branch",
 }
 ACTIVE = ("RUNNING", "QUEUED")
 

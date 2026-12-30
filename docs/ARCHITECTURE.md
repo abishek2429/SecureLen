@@ -1,6 +1,6 @@
 # Architecture
 
-React renders a landing page. FastAPI manages accounts, projects and GitHub connections. PostgreSQL holds durable state. Redis and Celery support diagnostics and authorized Git synchronization. Webhook processing and the assessment workflows below remain planned. See the [audit](IMPLEMENTATION_AUDIT.md).
+React renders a landing page. FastAPI manages accounts, projects and GitHub connections. PostgreSQL holds durable state. Redis and Celery support diagnostics and authorized Git synchronization. [GitHub push dispatch](GITHUB_INTEGRATION.md#push-webhooks) uses a PostgreSQL outbox and Celery Beat. Assessment workflows remain planned. See the [audit](IMPLEMENTATION_AUDIT.md).
 
 Use the [component decisions](OPEN_SOURCE_STRATEGY.md) and [adapter contracts](SCANNER_ARCHITECTURE.md). SecureLen selects scope, tracks evidence and coordinates publication. External tools supply analysis. Start with file import edges and reverse dependents across old and new snapshots. Import graphs alone cannot establish data flow.
 
@@ -14,7 +14,7 @@ These are logical responsibilities within a modular monolith. Reuse existing bac
 | --- | --- |
 | accounts, security and projects | Authenticate principals, scope active project access and preserve attribution. |
 | github and sync | Verify grants, manage connections and translate authorized Git operations into immutable snapshots. |
-| webhook processing (planned) | Authenticate delivery, deduplicate and route exact revisions to authorized synchronization jobs. |
+| github/webhooks and github/dispatch | Authenticate delivery, deduplicate and route exact revisions to authorized synchronization jobs. |
 | baseline | Baseline Analysis owns complete revision manifests, coverage and atomic publication. |
 | parsing | Code Parsing converts source into symbols, references and diagnostics via Python AST or Tree-sitter. |
 | graph | Dependency Graph resolves those references into versioned file and function edges using NetworkX. |

@@ -24,7 +24,10 @@ erDiagram
  Vulnerability ||--o{ VulnerabilityOccurrence : retains
  Scan ||--o{ VulnerabilityOccurrence : observes
  Vulnerability ||--o{ Remediation : recommends
- Repository ||--o{ WebhookEvent : receives
+ Repository o|--o{ WebhookEvent : legacy
+ WebhookEvent ||--o{ WebhookDispatch : routes
+ RepositoryBranch ||--o{ WebhookDispatch : receives
+ SynchronizationJob o|--o{ WebhookDispatch : tracks
  User |o--o{ AuditLog : acts
 ```
 
@@ -42,7 +45,7 @@ Scan targets record a file and optionally a symbol in the target revision with o
 
 1. Persist repository, branch and immutable commits. Queue a FULL scan against a pinned commit. Store its complete file and relationship snapshot, targets and observations. A full fallback uses FULL with a FULL_FALLBACK reason and records the reason in coverage details.
 2. The generated scans.eligible_id equals the scan UUID only for COMPLETED with COMPLETE coverage. The branch foreign key pairs this value with the branch ID. Publish the pointer in the same transaction as successful reconciliation. Complete means all required work for the declared scope succeeded. Partial results remain queryable. The baseline commit comes from the referenced scan.
-3. Webhook events deduplicate by provider and delivery ID. Future consumers must atomically claim work and handle retries. Advance the observed head separately. Compare against the trusted commit, retaining both snapshots, diff hunks and all selection reasons. INCREMENTAL requires a base commit. Carry forward unchanged metadata when materializing the next snapshot.
+3. Webhook events deduplicate by provider and delivery ID. Per-connection dispatches use transactional claims and bounded retries. Advance the observed head separately. Compare against the trusted commit, retaining both snapshots, diff hunks and all selection reasons. INCREMENTAL requires a base commit. Carry forward unchanged metadata when materializing the next snapshot.
 4. Capture branch version, head and prior baseline at scheduling. At publication verify all three against the original values. Use a conditional update matching that version and increment it, or flush the originally loaded versioned ORM object. On zero rows or StaleDataError roll back and reassess. Reloading a fresh object without comparing the scheduled version loses this protection. Bulk SQL bypasses ORM version checks. The schema cannot determine ancestry, actual completeness or freshness by itself.
 
 ## Findings and retention
@@ -87,3 +90,7 @@ Branch observed_sha is the provider observation. latest_commit_id remains reserv
 ## Phase 5 migration
 
 Revision 16342bd99483 adds bounded commit message and committer fields, synchronization_jobs with a composite repository/branch key and a partial unique active-branch index, and repository_snapshots with a repository/commit key and unique repository/SHA. Jobs capture actor, branch version, operation, trigger, correlation ID, timing, attempts, target, resolution and sanitized outcomes. Snapshot rows retain digest, inventory and lifecycle independently of source eviction. Use Alembic upgrade head. Back up job and inventory data before any rollback. Downgrading discards these records and does not remove files.
+
+## Push delivery persistence
+
+Revision 45a122b1bf20 retains legacy WebhookEvent repository links as nullable. New global receipts are unique by provider and delivery ID and separately by SHA-256 body digest. PROCESSED on a receipt means routing committed, even for zero recipients. WebhookDispatch is unique per event and local repository. It binds the branch, installation, connection time and exact target (null for deletion). Indexed due_at drives polling. A job link and attempt count track processing until terminal PROCESSED or FAILED with null due_at. Prior jobs remain in sync history. Retain receipts for replay protection. Downgrade refuses to discard recorded push deliveries. Back up and reconcile them before any schema rollback.

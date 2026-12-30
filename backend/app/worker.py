@@ -27,6 +27,13 @@ def create_worker():
                 "reports",
             )
         ),
+        beat_schedule={
+            "github-pushes": {
+                "task": "securelen.github.dispatch",
+                "schedule": 10.0,
+                "options": {"queue": "securelen.internal", "expires": 10},
+            }
+        },
         task_default_queue="securelen.internal",
         task_routes={"securelen.sync.*": {"queue": "securelen.repositories"}},
         task_create_missing_queues=False,
@@ -52,6 +59,12 @@ def create_worker():
     )
     def diagnostic():
         store().set("securelen:diagnostic", "ok", ex=30)
+
+    @worker.task(name="securelen.github.dispatch", shared=False)
+    def dispatch():
+        from app.github.dispatch import drain
+
+        drain()
 
     for operation, suffix in TASKS.items():
         register_sync(worker, operation, suffix)

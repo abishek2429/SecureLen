@@ -22,6 +22,7 @@ class GitHubSettings(BaseSettings):
         hide_input_in_errors=True,
     )
     enabled: bool = False
+    webhook_secret: SecretStr | None = None
     app_id: int = Field(gt=0)
     app_slug: str = Field(pattern="^[a-z0-9-]+$")
     client_id: str = Field(pattern="^[a-zA-Z0-9._-]+$")

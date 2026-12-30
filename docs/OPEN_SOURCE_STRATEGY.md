@@ -47,3 +47,7 @@ Reuse tools for observations. SecureLen owns revision-aware impact, per-tool wor
 ## Later candidates from the master plan
 
 Defer UI selection to 16. Evaluate shadcn/ui for accessible controls, React Flow for dependency views and Recharts for measured comparisons against the existing React stack. Compare accessibility, graph size, bundle cost and testability before adding any package. Consider WebGoat only as an alternative isolated lab fixture in 15 if Juice Shop cannot cover a needed scenario. See [candidate evidence](THIRD_PARTY_COMPONENTS.md#later-lab-and-ui-candidates). No additional service or runtime dependency is needed for this handoff.
+
+## Push delivery
+
+Prompt 06 reuses Python hmac and GitHub's [documented delivery contract](GITHUB_INTEGRATION.md#push-webhooks), PostgreSQL conflict handling and Celery Beat. A second broker or webhook relay would add another credential and payload boundary. The built-in scheduler requires a running Beat process and introduces polling delay. No new package or license was added.

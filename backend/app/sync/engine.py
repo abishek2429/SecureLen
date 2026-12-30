@@ -149,6 +149,19 @@ def perform(db, job, storage):
     if job.operation == "CLEANUP":
         authorized(db, job, True)
         return clean(db, storage, job)
+    if job.operation == "CHECK_BRANCH":
+        # A delayed deletion must never disable a recreated branch.
+        try:
+            grant(db, user, repo, branch)
+        except Failure as exc:
+            if exc.code != "branch_missing":
+                raise
+            _, _, branch = authorized(db, job, True)
+            branch.missing = True
+            audit(db, job, "branch_deleted")
+            return {"missing": True}
+        audit(db, job, "deletion_superseded")
+        return {"missing": False}
     meta, token, observed = grant(db, user, repo, branch)
     connection = (repo.installation_id, repo.connected_at, repo.github_identity_id)
     old = (
@@ -260,7 +273,8 @@ def failed(db, job_id, attempt, error):
     else:
         if error.code == "branch_missing":
             branch.missing = True
-            branch.monitoring = False
+            if job.trigger != "PUSH":
+                branch.monitoring = False
         if error.code in (
             "authorization_revoked",
             "installation_suspended",
