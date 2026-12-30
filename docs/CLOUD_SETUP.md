@@ -42,3 +42,9 @@ For PRs compare trusted revisions, inspect affected files and outstanding thread
 ## Rollback
 
 Revert the setup commit after checking for later edits. Preserve the Phase 1 instructions in AGENTS.md. Remove the external securelen/rtk-1.4.0 cache if no longer used. Undo any setup line or connection you added manually. No application files or global settings need restoration.
+
+## Project skill discovery
+
+Open SecureLen as the project root. A parent workspace can miss nested skills and AGENTS.md. In a parent chat, request “Read SecureLen/AGENTS.md and apply the relevant skill.” For a direct check, ask “Use $smart-debug to diagnose skill discovery and name the file you used.”
+
+Run `python3 scripts/check-skills.py` from the checkout or `python3 SecureLen/scripts/check-skills.py` from its parent. Requires the Codex CLI with app-server skills/list. It uses a temporary profile and the checkout directory regardless of where you run it. A temporary PATH alias warning is harmless if discovery succeeds. This verifies repository discovery only. Desktop visibility, user settings and actual chat selection can differ. The fallback in AGENTS.md applies when that file is read.
