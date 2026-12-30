@@ -1,0 +1,9 @@
+@import "tailwindcss";
+
+body {
+	color: #102047;
+	background: #f6f9ff;
+}
+figure {
+	background: radial-gradient(#bdcbea 1px, transparent 1px) center / 18px 18px;
+}

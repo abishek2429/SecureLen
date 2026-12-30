@@ -1,0 +1,6 @@
+{
+	"files": {
+		"includes": ["src/**", "*.json", "vite.config.ts", "!package-lock.json"]
+	},
+	"css": { "parser": { "tailwindDirectives": true } }
+}

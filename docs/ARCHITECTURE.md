@@ -1,0 +1,44 @@
+# Architecture
+
+Phase 1 runs two independent processes. React renders a static landing page. FastAPI exposes process liveness. Neither uses the optional local data services.
+
+## Planned boundaries
+
+Keep one Python application and dependency graph so API and future Celery workers can share versioned contracts. Long-running work belongs on workers with Redis as broker. PostgreSQL will hold authoritative state through SQLAlchemy and Alembic. Workers coordinate isolated execution outside the API trust boundary.
+
+The following names reserve future packages under backend/app. Create each with its first implementation. Exchange immutable revision identifiers and typed records across modules. Only composition code selects concrete adapters.
+
+| Package | Owner and contract |
+| --- | --- |
+| repositories | Repository Integration translates authorized GitHub and Git operations into immutable snapshots and revision events. |
+| baseline | Baseline Analysis owns complete revision manifests, coverage and atomic publication. |
+| parsing | Code Parsing converts source into symbols, references and diagnostics via Python AST or Tree-sitter. |
+| graph | Dependency Graph resolves those references into versioned file and function edges using NetworkX. |
+| changes | Change Detection compares revisions and reports additions, edits, renames and removals. |
+| impact | Impact Analysis returns affected units, uncertainty and reasons for widening scope. |
+| orchestration | Incremental Scan Orchestrator selects full or targeted jobs, coordinates retries and records scope and timing. |
+| red_team | Red Team owns the future authorization gate for isolated validation and evidence provenance. |
+| blue_team | Blue Team reviews evidence, prioritizes remediation and tracks verification status. |
+| intelligence | Security Intelligence supplies optional advisory summaries from minimized context. |
+| reporting | Reporting and Notification renders approved records and delivers updates to permitted recipients. |
+| api and frontend | API and Dashboard accept requests and display persisted state. Routes delegate decisions to application services. |
+
+The protocols in app/ports.py separate tools and AI providers. Future Semgrep, Gitleaks, OSV-Scanner and ZAP adapters must enforce job scope, normalize evidence and distinguish failed execution from empty results. No adapter or worker is installed.
+
+## First connection
+
+1. Verify access and pin the selected branch head to an immutable commit.
+2. Inventory the entire snapshot. Record exclusions, parse supported files and build the dependency graph.
+3. Schedule all applicable assessment jobs under an explicit policy. Store evidence, coverage, tool and rule versions and elapsed time.
+4. Publish the graph, revision and finding state together only after required work succeeds. Preserve incomplete attempts separately.
+
+## Subsequent pushes
+
+1. Authenticate and deduplicate delivery. Compare the last successful baseline for that repository and branch with the pinned new head, accounting for missed pushes.
+2. Diff both trees. Use old edges to locate consumers of removed symbols. Reparse changed units and update edges. Follow reverse dependencies transitively across both graph versions, including cycles only once.
+3. Combine changed units and affected consumers. Fall back to complete assessment for missing or incompatible baselines, uncertain ancestry, unresolved dependencies, global policy or build changes, or broad impact. Record why. Tools requiring global context retain full scope.
+4. Reconcile evidence only within successfully covered scope. Preserve prior observations elsewhere with their original revision. Require verification before closing findings. Publish by conditional update against the expected baseline so stale jobs cannot overwrite newer state.
+
+## Open decisions
+
+Branch policy, graph storage, dynamic import handling, impact thresholds, finding identity across moves, evidence retention and isolation technology require evaluation. Compare targeted and complete runs on identical authorized revisions with matching tool versions before trusting scope reductions. Measure coverage disagreements alongside runtime.

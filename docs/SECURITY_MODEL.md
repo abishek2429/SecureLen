@@ -1,0 +1,11 @@
+# Security model
+
+Local development assumes a trusted workstation and Docker operator. Compose publishes only loopback ports. Local administrators can inspect container credentials. Keep environment files private and use separate disposable passwords. PostgreSQL initialization credentials are privileged and apply on first volume creation. Provision restricted application roles before connecting services. Redis is disposable. Never expose this unauthenticated API publicly.
+
+## Requirements before repository intake
+
+- Authenticate callers, verify repository grants and webhook signatures, reject replays and recheck access when queued work begins. Scope tokens to the required repository and operation.
+- Treat source, paths, archives, metadata, reports and model output as hostile. Enforce path containment and size limits. Never import, install or run submitted code on the backend host.
+- Separate orchestration from disposable execution environments. Docker alone cannot contain malicious workloads reliably. Select a hardened sandbox or VM boundary with resource limits, denied default egress, no host mounts or Docker socket, no ambient credentials and per-job cleanup.
+- Dynamic testing requires documented authorization, explicit target and time limits, enforced network restrictions including redirects, and isolated execution. Deny uncertain scope.
+- Separate tenant data, redact secrets before logging or reporting, and keep raw source away from external AI unless explicitly authorized. Model output cannot grant access or establish findings. Audit evidence access and define deletion rules before storing sensitive material.
