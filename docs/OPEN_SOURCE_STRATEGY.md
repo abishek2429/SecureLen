@@ -43,3 +43,7 @@ Keep SecureLen authoritative for branch fingerprints, occurrences, coverage and 
 ## Research contribution
 
 Reuse tools for observations. SecureLen owns revision-aware impact, per-tool work selection, orchestration, evidence correlation and conservative branch publication. Compare equal revisions, versions and intelligence snapshots against full runs. Record wall time, CPU, peak memory, selected versus processed files, supported coverage, missed findings, reviewed false positives and fix-verification accuracy. Report denominators and uncertainty. No claim of speedup or novelty precedes evaluation.
+
+## Later candidates from the master plan
+
+Defer UI selection to 16. Evaluate shadcn/ui for accessible controls, React Flow for dependency views and Recharts for measured comparisons against the existing React stack. Compare accessibility, graph size, bundle cost and testability before adding any package. Consider WebGoat only as an alternative isolated lab fixture in 15 if Juice Shop cannot cover a needed scenario. See [candidate evidence](THIRD_PARTY_COMPONENTS.md#later-lab-and-ui-candidates). No additional service or runtime dependency is needed for this handoff.

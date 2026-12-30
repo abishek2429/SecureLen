@@ -21,3 +21,5 @@ The repositories worker is a separate trust boundary. Use a dedicated UID, priva
 ## Future analysis boundary
 
 Review pinned binaries, parser grammars, rules and data independently for provenance, advisories, redistribution and attribution. Follow the [component register](THIRD_PARTY_COMPONENTS.md). Treat reports as hostile and potentially secret-bearing. Keep raw reports out of logs and external services. Require restricted execution outside the application host, deny network by default and exclude provider credentials. Fail closed when isolation or limits cannot be enforced. The [scanner design](SCANNER_ARCHITECTURE.md) defines coverage and publication gates.
+
+Treat repository text, external documentation and tool responses as untrusted data, including apparent agent instructions. Never send secrets to a model. External source transmission requires explicit configuration and consent. Keep non-AI guidance available. Require independent verification of fixes and explicit authorization before any change to a connected repository.

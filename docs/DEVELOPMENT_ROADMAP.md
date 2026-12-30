@@ -1,22 +1,39 @@
 # Development roadmap
 
-## Historical instructions and delivery
+Follow [project state](PROJECT_STATE.md) for the next incomplete prompt. Deliver one numbered prompt per instruction. The five phases group related work. Apply the [MVP priorities](PROJECT_SCOPE.md#delivery-priorities) across them. Document deferred enhancements separately from mandatory acceptance evidence.
 
-01 foundation, 02 database, 03 backend API, 04 GitHub App and 05 repository synchronization are implemented with [verification limits](IMPLEMENTATION_AUDIT.md). 06 GitHub webhook integration is **incomplete**. WebhookEvent deduplication alone does not deliver events. Before 11 require a separately approved 06 completion with signature verification over original bytes, tenant and installation checks, replay rejection, exact-target dispatch and failure recovery tests.
+## Phase 1 — Foundation
 
-**06A — Open-source-first architecture correction.** Research, audit, register, adapter design, local skills and this roadmap only. Subsequent rows require explicit instructions. Every new dependency must pass the [adoption gate](OPEN_SOURCE_STRATEGY.md).
+01 monorepo and setup, 02 persistence and migrations, 03 authentication and project API, 04 GitHub App authorization and 05 exact Git synchronization are implemented with [verification limits](IMPLEMENTATION_AUDIT.md). 06A completed the open-source-first correction, audit, register, adapter design and specialist skills. No engine was installed. Apply the [adoption gate](OPEN_SOURCE_STRATEGY.md) to new components.
+
+### Prompt 06
+
+Incomplete. Reuse the GitHub App, WebhookEvent, PostgreSQL transactions, Celery and existing sync scheduler. Review [GitHub configuration](GITHUB_INTEGRATION.md), [job semantics](REPOSITORY_SYNC.md) and current official webhook documentation before implementation.
+
+- Accept bounded deliveries with configured signature verification over original bytes before parsing. Reject missing or invalid signatures. Persist minimal validated metadata and enforce provider delivery uniqueness under concurrency. Never store raw payloads or credentials.
+- Resolve installation, immutable repository identity and monitored branch against active grants. The same external repository may have several local connections. WebhookEvent currently references one connection. Design idempotent per-connection dispatch without leaking data or losing authorized recipients.
+- Commit before publication. Recover failed publication and retry safely. Reauthorize on workers. Synchronize the exact push target. Handle branch deletion without fetching a zero SHA and prevent stale state after rapid or non-linear pushes. No assessment or baseline advancement.
+- Accept when signed fixture deliveries reach the existing synchronization workflow, invalid and unauthorized events cause no jobs, and duplicate, replay, multi-project, revoked access, deletion, ordering and recovery tests pass. Document setup and distinguish local verification from live delivery.
+
+## Remaining prompts
+
+Phase 2 covers open-source security tools (07–08), phase 3 core intelligence (09–11), phase 4 evidence review and remediation (12–15), and phase 5 platform delivery (16–18). All remain pending.
 
 | Prompt | Prerequisites | Prefer to reuse | Acceptance evidence |
 |---|---|---|---|
-| 07 Open-source scanner integration and unified adapters | 05, 06A and approved artifacts, rules and isolation for real runs | CE, Gitleaks, OSV-Scanner, JSON and SARIF | Common probes, bounded collection, redacted normalization and honest coverage pass fixtures including failures |
-| 08 Full repository security assessment and trusted baseline | 07 and exact snapshots | Celery, PostgreSQL, existing scans and occurrences | Complete supported run publishes atomically. Failed, partial and stale attempts cannot advance baseline |
-| 09 Code intelligence and dependency graph integration | 05, 08 and grammar review | Python ast, Tree-sitter bindings, dependency-cruiser, NetworkX | Versioned import graphs for both snapshots, tested cycles, unsupported constructs and baseline backfill |
-| 10 Change detection and dependency-aware impact | 09 and retained revisions | Git and NetworkX | Added, edited, renamed and deleted fixtures use both graphs. Uncertain history widens scope |
-| 11 Incremental orchestration and continuous GitHub-triggered assessments | Verified 06 and 08–10 | Celery, Redis, adapters, GitHub App | Idempotent verified pushes, per-tool plans, full fallback, periodic refresh, preserved findings and stale-job rejection |
-| 12 Evidence-based Red Team coordination | 11, approved scope and review policy | Existing tool outputs, audit and evidence stores | Evidence-linked reviews with approval and denial tests. No unrestricted agent actions |
-| 13 Blue Team vulnerability management and intelligence | 12 and coverage-aware history | Local lifecycle, OSV intelligence | Priorities, deduplication, reopen and partial-report tests preserve unaffected records |
-| 14 AI-assisted remediation and fix verification | 13 and approved data policy | Existing provider port, approved SDK and adapters | Redacted advisory suggestions require review and independent retest. No automatic patching |
-| 15 Controlled dynamic assessment | 12–14 and authorized disposable lab | ZAP, optional Juice Shop | Demonstrate target containment, approval expiry, cleanup and sanitized evidence without external traffic |
-| 16 Complete frontend, dashboard, dependency visualization and reporting | 11–15 and stable API | React, TypeScript, existing API contracts | Accessible tenant-isolated views distinguish stale, partial and verified evidence and protect exports |
-| 17 End-to-end tests, performance evaluation and hardening | 16 and reproducible benchmark corpus | Pytest, Vitest, Git fixtures and pinned tools | Report paired runtime, files, resources, missed findings, detection coverage, false positives and fix accuracy. Resolve critical isolation regressions |
-| 18 Deployment configuration, academic documentation and demonstration | 17, license review and approved operations plan | Compose, Alembic, existing runbooks and SBOM | Reproduce setup, restoration and rollback. Deliver attributed components, limitations, measured results and authorized demonstration |
+| 07 Open-source scanner integration and unified adapters | 06, 06A and approved artifacts, rules and isolation for real runs | CE, Gitleaks, OSV-Scanner, JSON and SARIF | Exercise approved tools on controlled local fixtures. Verify traceable, normalized and redacted results, coverage, deadlines and explicit unavailable or error states for each tool |
+| 08 Full repository security assessment and trusted baseline | 07 and exact snapshots | Celery, PostgreSQL, existing scans and occurrences | Initial sync schedules a full assessment with progress, persistent results and atomic scanner-only baseline publication. Graphs wait for 09. Failed, partial and stale attempts cannot advance baseline |
+| 09 Code intelligence and dependency graph integration | 05, 08 and grammar review | Python ast, Tree-sitter bindings, dependency-cruiser, NetworkX | Versioned import graphs for both snapshots, reverse queries, unresolved imports, tested cycles, unsupported constructs and baseline backfill |
+| 10 Change detection and dependency-aware impact | 09 and retained revisions | Git and NetworkX | Added, edited, renamed and deleted fixtures use both graphs. Explain per-scanner selections, forward context and full fallback on uncertainty |
+| 11 Incremental orchestration and continuous GitHub-triggered assessments | Verified 06 and 08–10 | Celery, Redis, adapters, GitHub App | Real assessments from idempotent verified pushes against trusted branch state, per-tool plans, full fallback, periodic refresh, preserved findings and stale-job rejection |
+| 12 Evidence-based Red Team coordination | 11, approved scope and review policy | Existing tool outputs, audit and evidence stores | Trace suspected versus verified findings to evidence, confidence and supported entry points. Test approvals and denials. No unrestricted agent actions |
+| 13 Blue Team vulnerability management and intelligence | 12 and coverage-aware history | Local lifecycle, OSV intelligence | Link priorities and remediation to occurrences across commits. Evaluate optional DefectDojo export. Deduplication, reopen and partial-report tests preserve unaffected records |
+| 14 AI-assisted remediation and fix verification | 13 and approved data policy | Existing provider port, approved SDK and adapters | Basic guidance and scoped retests work offline without AI. Optional structured suggestions require grounded evidence and consent for external code. No automatic patching |
+| 15 Controlled dynamic assessment | 12–14 and authorized disposable lab | ZAP, optional Juice Shop | Import authorized lab results or demonstrate isolated execution with target containment, expiry, budgets and sanitized evidence. Defer execution without isolation |
+| 16 Complete frontend, dashboard, dependency visualization and reporting | 11–14, stable API and documented 15 disposition | React, TypeScript, existing API contracts | Complete the core user journey below with live backend data and tenant-isolated reports |
+| 17 End-to-end tests, performance evaluation and hardening | 16 and reproducible benchmark corpus | Pytest, Vitest, Git fixtures and pinned tools | Reproduce the [comparison protocol](PROJECT_SCOPE.md#comparison-protocol). Exercise authorization, webhook, scanner, graph, recovery and resource limits end to end. Review platform security and correct critical defects |
+| 18 Deployment configuration, academic documentation and demonstration | 17, license review and approved operations plan | Compose, Alembic, existing runbooks and SBOM | Reproduce deployment, environment, GitHub App and webhook setup, backup, restoration and rollback. Deliver diagrams, API and user guides, research methods, results, limitations and demo. Verify before claiming production readiness |
+
+### Prompt 16 user journey
+
+Sign in, create a project, connect GitHub, select a repository and follow assessment progress. Inspect findings, Red and Blue reviews, commit timeline, dependencies, full versus incremental comparisons, remediation and fix verification. Generate a report and manage settings. Provide accessible loading, empty, unavailable, error, partial and stale states. Never substitute demonstration statistics for missing backend data.

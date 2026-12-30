@@ -1,4 +1,6 @@
-# SecureLen project memory
+# SecureLen milestone history
+
+Use [project state](PROJECT_STATE.md) for current status and continuation. These entries describe individual milestones at delivery.
 
 - Baseline ca9d719 contains only README.md and Apache-2.0 LICENSE. The README describes autonomous multi-agent purple teaming and self-healing cyber defense. Phase 1 (049acb5) adds a React landing page, FastAPI liveness endpoint and optional local services.
 - Development setup adds instructions, portable skills and optional tooling. See CLOUD_SETUP.md for setup and verification.

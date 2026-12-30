@@ -77,3 +77,14 @@ Python versions from the synchronized environment and uv.lock, frontend versions
 - MIT requires retaining copyright and permission notices. BSD requires notices, conditions and disclaimers in source and binary materials. Three-clause also forbids implied endorsement. Apache-2.0 requires the license, relevant attribution and NOTICE where present, plus change notices for modified files. Preserve Unlicense provenance. For OR expressions record the chosen grant.
 - LGPL libraries or programs require the applicable notices and license when conveyed, corresponding library source or a compliant offer as applicable, and respect for replacement, relinking and debugging rights. Check psycopg-binary's native dependencies separately. For AGPL see the [ARTEX decision](OPEN_SOURCE_STRATEGY.md). Do not infer rights from process separation.
 - This register indexes obligations, not the complete copyright texts. Before shipping, archive exact licenses and notices, selected grants, artifact hashes, source offers, advisory disposition and SBOM alongside the distribution. No rules, grammar sets, OSV feeds, lab images, models or AI weights are approved by this inventory.
+
+## Later lab and UI candidates
+
+Public repository metadata and default-branch licenses reviewed 2026-12-30. All four repositories were active and unarchived. These are observed versions, not approved pins. Before adoption check exact release rights, bundled dependencies, advisories and artifact integrity.
+
+| Source | Observed release | Terms and possible use |
+|---|---|---|
+| [WebGoat](https://github.com/WebGoat/WebGoat) | v2026.5 | [GPL-2.0-or-later](https://github.com/WebGoat/WebGoat/blob/main/LICENSE.txt) per file despite ambiguous API classification. Preserve license, notices and satisfy corresponding source obligations if distributed. Separate disposable, network-restricted lab only |
+| [shadcn/ui](https://github.com/shadcn-ui/ui) | shadcn@4.24.1 | [MIT](https://github.com/shadcn-ui/ui/blob/main/LICENSE.md). Preserve notices in copied UI components. Review generated source and registry inputs |
+| [React Flow](https://github.com/xyflow/xyflow) | [@xyflow/react 13.1.0](https://registry.npmjs.org/@xyflow%2freact/13.1.0) via npm, as upstream latest release was for Vue | [MIT](https://github.com/xyflow/xyflow/blob/main/LICENSE). Preserve notices. Limit graph size and escape repository labels |
+| [Recharts](https://github.com/recharts/recharts) | v3.11.3 | [MIT](https://github.com/recharts/recharts/blob/main/LICENSE). Preserve notices. Render only authorized aggregates and label missing data |
