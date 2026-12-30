@@ -1,13 +1,18 @@
-"""Provider boundaries only. No provider is registered in Phase 1."""
+"""Provider boundaries for isolated jobs and advisory text."""
 
 from typing import Protocol
+from uuid import UUID
+
+from app.scanners.contracts import Result, Tool
 
 
 class SecurityTool(Protocol):
     """References identify authorized, isolated jobs and their stored evidence."""
 
-    def collect(self, *, job_ref: str) -> str:
-        """Return an evidence reference or raise on failure."""
+    tool: Tool
+
+    def collect(self, *, job_ref: UUID) -> Result:
+        """Return sanitized observations with explicit coverage and outcome."""
         ...
 
 

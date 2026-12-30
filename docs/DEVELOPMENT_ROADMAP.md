@@ -17,7 +17,7 @@ Implemented and verified locally with signed fixtures, PostgreSQL, Redis, Celery
 
 ## Remaining prompts
 
-Phase 2 covers open-source security tools (07–08), phase 3 core intelligence (09–11), phase 4 evidence review and remediation (12–15), and phase 5 platform delivery (16–18). All remain pending. Prompt 07 is next.
+Phase 2 covers open-source security tools (07–08), phase 3 core intelligence (09–11), phase 4 evidence review and remediation (12–15), and phase 5 platform delivery (16–18). Prompt 07 completed the [controlled fixture checks](SCANNER_ARCHITECTURE.md). Prompt 08 is next. Live use still requires approved content, coverage evidence and isolation.
 
 | Prompt | Prerequisites | Prefer to reuse | Acceptance evidence |
 |---|---|---|---|

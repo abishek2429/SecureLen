@@ -28,7 +28,7 @@ These are logical responsibilities within a modular monolith. Reuse existing bac
 | reporting | Reporting and Notification renders approved records and delivers updates to permitted recipients. |
 | api and frontend | API and Dashboard accept requests and display persisted state. Routes delegate decisions to application services. |
 
-The protocols in app/ports.py separate tools and AI providers. Future Semgrep, Gitleaks, OSV-Scanner and ZAP adapters must enforce job scope, normalize evidence and distinguish failed execution from empty results. The [Phase 3 API and worker](API_DESIGN.md) support project management and diagnostics. Assessment adapters remain unimplemented.
+The protocols in app/ports.py separate tools and AI providers. The [scanner boundary](SCANNER_ARCHITECTURE.md) normalizes Semgrep, Gitleaks and OSV-Scanner reports and tracks coverage independently of persistence. The [Phase 3 API and worker](API_DESIGN.md) support project management and diagnostics. Only the fixture lab executes tools. Live assessment workers and ZAP remain future work.
 
 ## Branch state contract
 

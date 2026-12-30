@@ -49,3 +49,7 @@ Select securelen-scanner-integration for tool boundaries, securelen-code-intelli
 ## Push delivery
 
 Verify GitHub HMAC over bounded original bytes before parsing. Keep global receipt deduplication and per-connection dispatch atomic. Publish only committed work. Preserve authorization rechecks, immutable targets and deletion checks. Never log signatures or store raw payloads. Use signed synthetic events and disposable services for tests.
+
+## Scanner adapters
+
+Follow docs/SCANNER_ARCHITECTURE.md. Keep CLI fixture execution separate from application processes. Never use test rules or synthetic advisories to certify coverage. Preserve the approved manifest, digest checks, strict path and detector validation and sanitized errors. Run the opt-in lab when changing a pin or tool contract and report any skipped CLI cases.

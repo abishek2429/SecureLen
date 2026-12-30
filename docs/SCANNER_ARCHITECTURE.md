@@ -1,6 +1,33 @@
-# Scanner adapters · design only
+# Scanner adapters
 
-Extend the intent of backend/app/ports.py in 07. No executable integration exists. Use one modular registry in the existing worker boundary. Providers cannot change database status or decide whether work was sufficient.
+Prompt 07 implements a typed, in-memory adapter and three JSON decoders under [backend/app/scanners](../backend/app/scanners). The only executable runner is a [fixture lab](../backend/tests/test_scanner_lab.py). It generates harmless inputs internally. No API, Celery task or repository path is connected to it. No assessment is persisted.
+
+## Contract
+
+- The immutable TOOLS registry identifies CLI versions, artifact hashes, target units, languages, budgets and modes. Only snapshot mode is enabled. Language declarations describe intended compatibility. The executable checks cover only Python, a text marker and a synthetic PyPI manifest.
+- The [port](../backend/app/ports.py) accepts a UUID. An injected runner resolves it to an authorized immutable Plan and probes the version and digest. An unknown reference or incompatible artifact blocks execution. Trust in the resolver and its independent artifact verification is essential. A UUID alone conveys no authority.
+- Result carries job and tool identity, elapsed milliseconds including the probe, input and policy digests, requested, excluded and confirmed units, a bounded reason code and observations. Only preapproved detector IDs and manifest paths can pass. Positions must be positive and ordered. Severity is optional. Semgrep WARNING maps to MEDIUM and ERROR to HIGH with the original label retained. No raw messages, credentials, package details, match text, snippets or subprocess diagnostics are returned. Keep even sanitized paths private.
+- A completed result may have zero observations. Partial indicates a coverage gap. Failed, unavailable, unsupported and timed_out are distinct. Malformed output, inconsistent exit status, more than 2,000 observations or over 1 MiB fail closed. Unconfirmed scope is the requested set minus confirmed units. Never publish trust based on a partial result, including one with matches.
+- Semgrep's native experimental CLI uses exit 0 even with matches. Check its embedded version, scanned paths, errors and skipped rules. Gitleaks and OSV use exit 1 for matches and 0 otherwise under the fixed lab settings. Gitleaks JSON lists matches only, so both cases are partial. OSV uses offline all-packages output and a single synthetic ecosystem. Empty inventories lack coverage. A reported file alone cannot prove analysis of every dependency.
+
+## Reproduce the six CLI checks
+
+Use Linux amd64, a local rootless Docker daemon with seccomp, Docker Buildx, several GiB of free disk and the locked backend development environment. Provision the [pinned lab inputs](THIRD_PARTY_COMPONENTS.md#prompt-07-fixture-artifacts) in a private directory outside the checkout using the exact local names below. Pre-pull the documented Debian digest if needed. The test checks the file digests before extraction. It never downloads scanner packages or executes installation scripts.
+
+From backend run
+
+```sh
+uv run pytest -q tests/test_scanners.py
+SECURELEN_TEST_SCANNER_ARTIFACTS=/absolute/path/to/lab-inputs uv run pytest -q tests/test_scanner_lab.py
+```
+
+The second command opts into a local Docker build and six CLI runs plus version probes. Without this variable those checks skip explicitly. The lab generates match and no-match inputs for each CLI. The Python pattern, literal text marker and offline test advisory are test vectors only. None represent detected vulnerabilities or secrets. Tool images and build cache may remain locally. No fixtures or scan results are published.
+
+Containers are non-root with read-only filesystems, no host mounts, no network, no added capabilities, no privilege escalation and no Docker logs. Scratch is a 64 MiB no-exec tmpfs capped at 512 inodes. The static wrapper applies a 6 GiB virtual address limit to accommodate Gitleaks' large virtual reservation. Other limits include 64 processes per UID, 15 CPU seconds per process, 1 MiB per output file and 30 wall seconds per invocation with forced container cleanup on timeout. Go's 256 MiB runtime target is advisory. These controls are for fixed inert fixtures only. Rootless cgroup settings did not reflect requested per-container limits in the development VM. No aggregate memory or CPU guarantee is claimed.
+
+## Future worker requirements
+
+Before consuming untrusted snapshots require a separately approved execution boundary and verified resource enforcement. Keep Docker access out of application processes. Require a trusted resolver, current authorization, immutable commit identity, snapshot leases, reviewed rule and intelligence manifests, validated file inventories and documented retention. No fixture can establish a repository baseline. The following describes the target design.
 
 | Proposed boundary | Inputs and outputs |
 |---|---|

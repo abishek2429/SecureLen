@@ -2,9 +2,9 @@
 
 Reviewed 2026-12-30 for Prompt 06A. SecureLen retains its existing Apache-2.0 LICENSE. This is an engineering inventory, not redistribution clearance. See [selection rationale](OPEN_SOURCE_STRATEGY.md) and [existing locks](../backend/uv.lock).
 
-## Candidates, none newly installed
+## Candidates reviewed in 06A
 
-Links lead to official repositories, stable release records, default-branch license files and repository advisories. Last push is the repository timestamp, not a guarantee of maintenance. Release assets count those carrying digest metadata out of all uploaded assets. No artifact was downloaded or authenticated. Recheck license text at the exact tag, resolve immutable hashes and verify signatures or attestations before use. GitHub advisory counts are the first public page only (30 maximum). Zero is not a clean security assessment. Examples link to affected-version details and are not claims that the latest release is affected.
+Links lead to official repositories, stable release records, default-branch license files and repository advisories. Last push is the repository timestamp, not a guarantee of maintenance. Release assets count those carrying digest metadata out of all uploaded assets. No artifact was downloaded during 06A. See the separate [07 fixture checks](#prompt-07-fixture-artifacts). Recheck license text at the exact tag, resolve immutable hashes and verify signatures or attestations before use. GitHub advisory counts are the first public page only (30 maximum). Zero is not a clean security assessment. Examples link to affected-version details and are not claims that the latest release is affected.
 
 | Component | Last push | Release and date | Digests | License and notice group | Advisory page |
 |---|---|---|---|---|---|
@@ -88,3 +88,17 @@ Public repository metadata and default-branch licenses reviewed 2026-12-30. All 
 | [shadcn/ui](https://github.com/shadcn-ui/ui) | shadcn@4.24.1 | [MIT](https://github.com/shadcn-ui/ui/blob/main/LICENSE.md). Preserve notices in copied UI components. Review generated source and registry inputs |
 | [React Flow](https://github.com/xyflow/xyflow) | [@xyflow/react 13.1.0](https://registry.npmjs.org/@xyflow%2freact/13.1.0) via npm, as upstream latest release was for Vue | [MIT](https://github.com/xyflow/xyflow/blob/main/LICENSE). Preserve notices. Limit graph size and escape repository labels |
 | [Recharts](https://github.com/recharts/recharts) | v3.11.3 | [MIT](https://github.com/recharts/recharts/blob/main/LICENSE). Preserve notices. Render only authorized aggregates and label missing data |
+
+## Prompt 07 fixture artifacts
+
+Linux amd64 only, checked 2026-12-30. Local file names below match the test harness. Hashes of downloaded bytes matched PyPI or GitHub release metadata. Pinned hashes are enforced in [contracts](../backend/app/scanners/contracts.py) and [lab setup](../backend/tests/test_scanner_lab.py). No binaries or third-party rules are committed.
+
+| Input | Official source and license | SHA-256 |
+|---|---|---|
+| semgrep.whl | [Semgrep 1.190.0](https://pypi.org/pypi/semgrep/1.190.0/json), manylinux_2_34_x86_64 wheel, [LGPL-2.1](https://github.com/semgrep/semgrep/blob/v1.190.0/LICENSE). Extracted native engine and bundled libraries only | `6a93bd55b979c9bbb9297bc30d6df287e38ddb77fc4102ea03247075d751cadb` |
+| gitleaks.tar.gz | [Gitleaks 8.30.1](https://github.com/gitleaks/gitleaks/releases/download/v8.30.1/gitleaks_8.30.1_linux_x64.tar.gz), [MIT](https://github.com/gitleaks/gitleaks/blob/v8.30.1/LICENSE) | `551f6fc83ea457d62a0d98237cbad105af8d557003051f41f3e7ca7b3f2470eb` |
+| osv-scanner | [OSV-Scanner 2.8.1](https://github.com/google/osv-scanner/releases/download/v2.8.1/osv-scanner_linux_amd64), [Apache-2.0](https://github.com/google/osv-scanner/blob/v2.8.1/LICENSE) | `57f5f728d1d2e5fe74c38e9e900d3ce707316b206360cfc3a798eb997d183b1f` |
+| ISRG_Root_X1.crt | Public [ISRG Root X1](https://letsencrypt.org/certificates/) PEM from the local Mozilla CA bundle. The native engine requires a nonempty trust store even offline. No private material | `22b557a27055b33606b6559f37703928d3e4ad79f110b407d04986e1843543d1` |
+| Docker base | [Debian bookworm-slim](https://hub.docker.com/_/debian), package-specific licenses in /usr/share/doc | `debian@sha256:8fc23199a66929a35c183c2592c022cd5a99f07fd512fc0e1b9cee4b7329fe2c` |
+
+The OSV release provenance bundle lists the same Linux digest. Its signature and builder identity were not independently verified. No signature or transitive dependency clearance is claimed for these artifacts. Keep images local. Before distribution review bundled library, base image and CA terms, preserve required copyright and license notices and satisfy source and relinking obligations. Refresh exact-release advisories, attestations and SBOM before operational adoption. Rules and [offline OSV data](https://github.com/google/osv-scanner/blob/v2.8.1/docs/offline-mode.md) used here are project-authored synthetic inputs. No registry rules or production feeds are approved.
