@@ -8,7 +8,8 @@ Phase 1 is a foundation for change-aware academic security assessment. Read READ
 - Use uv in backend and npm in frontend. Update matching lockfiles with dependencies. Add tests for changed behavior and run the README checks. Report skipped checks and update documentation when contracts change.
 - Preserve the planned full baseline and subsequent impact-based incremental review. Consult docs/PROJECT_CONTEXT.md for current status.
 
-- Understand scope and acceptance criteria first. Plan proportionally. Use securelen-dev for cross-component work or one relevant skill in .agents/skills. Avoid loading overlapping skills or delegating by default.
+- Understand scope and acceptance criteria first. Plan proportionally. For substantive tasks, select the most relevant project skill. If native discovery is unavailable, open the matching `.agents/skills/<name>/SKILL.md` relative to this file and apply it directly. Respect disabled skills and user opt-outs.
+- Use securelen-dev for cross-component work, smart-debug for failures, smart-testing for tests, incremental-dev for scoped implementation and incremental-security-analysis for security diffs. For other tasks, list names with `ls .agents/skills` only if needed. Mention the skill actually used once. Avoid loading overlapping skills or delegating by default.
 - Start with git status --short, git ls-files and targeted rg searches as needed. Follow symbols, callers and dependencies. Reuse known results, avoid redundant reads and calls, and expand when evidence warrants. Use a connected symbol tool if appropriate.
 - Implement only the requested phase. Reuse utilities, match local style, preserve contracts and user changes. Avoid unrelated cleanup, generated output and unnecessary documentation.
 - Use the existing GitHub connector for PRs, history, CI and issues. Check trusted base and head revisions. Keep changes local unless authorized. Never auto-merge or push directly to protected branches.
