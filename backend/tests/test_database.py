@@ -1,0 +1,344 @@
+"""Opt-in PostgreSQL integration tests. Never use the configured application DB."""
+
+import os
+import secrets
+import subprocess
+import time
+from datetime import UTC, datetime, timedelta
+from pathlib import Path
+
+import pytest
+from alembic import command
+from alembic.config import Config
+from sqlalchemy import inspect, select, text
+from sqlalchemy.exc import IntegrityError
+from sqlalchemy.orm.exc import StaleDataError
+
+from app import models as m
+from app.database import get_engine, session
+
+pytestmark = pytest.mark.skipif(
+    os.getenv("SECURELEN_TEST_POSTGRES") != "1",
+    reason="set SECURELEN_TEST_POSTGRES=1 for disposable Docker database",
+)
+
+
+def docker(*args):
+    return subprocess.check_output(["docker", *args], text=True).strip()
+
+
+@pytest.fixture(scope="module")
+def database():
+    with pytest.MonkeyPatch.context() as env:
+        env.setenv("POSTGRES_PASSWORD", secrets.token_hex(32))
+        cid = docker(
+            "run",
+            "-d",
+            "--rm",
+            "-e",
+            "POSTGRES_PASSWORD",
+            "-p",
+            "127.0.0.1::5432",
+            "postgres:17-alpine",
+        )
+        get_engine.cache_clear()
+        try:
+            port = docker("port", cid, "5432/tcp").split(":")[1]
+            for key, value in {
+                "host": "127.0.0.1",
+                "port": port,
+                "user": "postgres",
+                "db": "postgres",
+            }.items():
+                env.setenv("POSTGRES_" + key.upper(), value)
+            for _ in range(60):
+                if (
+                    subprocess.run(
+                        ["docker", "exec", cid, "pg_isready", "-h", "127.0.0.1"],
+                        check=False,
+                    ).returncode
+                    == 0
+                ):
+                    break
+                time.sleep(0.5)
+            else:
+                pytest.fail("PostgreSQL did not start")
+            cfg = Config(str(Path(__file__).resolve().parents[1] / "alembic.ini"))
+            command.upgrade(cfg, "head")
+            yield cfg
+        finally:
+            if get_engine.cache_info().currsize:
+                get_engine().dispose()
+            get_engine.cache_clear()
+            docker("stop", cid)
+
+
+def test_migration_round_trip(database):
+    with session() as db:
+        assert db.scalar(text("show timezone")) == "UTC"
+    command.check(database)
+    command.downgrade(database, "base")
+    assert set(inspect(get_engine()).get_table_names()) == {"alembic_version"}
+    command.upgrade(database, "head")
+    assert set(m.Base.metadata.tables) <= set(inspect(get_engine()).get_table_names())
+
+
+@pytest.fixture
+def db(database):
+    with session() as db:
+        yield db
+        db.rollback()
+
+
+def add(db, model, **fields):
+    row = model(**fields)
+    db.add(row)
+    db.flush()
+    return row
+
+
+def reject(db, model, **fields):
+    with pytest.raises(IntegrityError), db.begin_nested():
+        add(db, model, **fields)
+
+
+now = datetime.now(UTC)
+
+
+@pytest.fixture
+def history(db):
+    user = add(
+        db, m.User, email="owner@example.invalid", display_name="Owner", status="ACTIVE"
+    )
+    project = add(db, m.Project, owner=user, name="Test")
+    repo = add(
+        db,
+        m.Repository,
+        project=project,
+        provider="github",
+        github_repository_id=1,
+        url="https://example.invalid/test",
+        default_branch="Dev",
+        status="CONNECTED",
+    )
+    commits = [
+        add(
+            db,
+            m.Commit,
+            repository_id=repo.id,
+            sha=c * 40,
+            authored_at=now,
+            committed_at=now,
+        )
+        for c in "abc"
+    ]
+    branch = add(
+        db,
+        m.RepositoryBranch,
+        repository=repo,
+        name="Dev",
+        latest_commit_id=commits[-1].id,
+    )
+    return branch, commits
+
+
+def test_ancestry_and_delivery(db, history):
+    branch, (a, b, c) = history
+    repo = branch.repository
+    assert repo.branches == [branch]
+    reject(db, m.RepositoryBranch, repository_id=repo.id, name="Dev")
+    for i, parent in enumerate((a, b)):
+        add(
+            db,
+            m.CommitParent,
+            repository_id=repo.id,
+            commit_id=c.id,
+            parent_id=parent.id,
+            position=i,
+        )
+    assert list(
+        db.scalars(
+            select(m.CommitParent.parent_id)
+            .where(m.CommitParent.commit_id == c.id)
+            .order_by(m.CommitParent.position)
+        )
+    ) == [a.id, b.id]
+    event = {
+        "repository_id": repo.id,
+        "provider": "github",
+        "delivery_id": "test",
+        "event_type": "push",
+        "status": "RECEIVED",
+    }
+    add(db, m.WebhookEvent, **event)
+    reject(db, m.WebhookEvent, **event)
+    other = add(
+        db,
+        m.Repository,
+        project_id=repo.project_id,
+        provider="github",
+        github_repository_id=2,
+        url="https://example.invalid/other",
+        default_branch="Dev",
+        status="CONNECTED",
+    )
+    reject(
+        db,
+        m.RepositoryBranch,
+        repository_id=other.id,
+        name="Dev",
+        latest_commit_id=a.id,
+    )
+
+
+def scan(db, branch, commit, base=None, status="COMPLETED", coverage="COMPLETE"):
+    return add(
+        db,
+        m.Scan,
+        branch_id=branch.id,
+        repository_id=branch.repository_id,
+        commit_id=commit.id,
+        base_commit_id=base.id if base else None,
+        scan_type="INCREMENTAL" if base else "FULL",
+        status=status,
+        trigger="manual",
+        started_at=now,
+        completed_at=now + timedelta(seconds=5),
+        coverage=coverage,
+    )
+
+
+def test_baseline(db, history):
+    branch, (a, b, c) = history
+    first = scan(db, branch, a)
+    branch.baseline_scan_id = first.id
+    db.flush()
+    assert first.duration == timedelta(seconds=5)
+    other = add(
+        db, m.RepositoryBranch, repository_id=branch.repository_id, name="other"
+    )
+    for invalid in (
+        scan(db, branch, b, a, status="FAILED"),
+        scan(db, branch, b, a, coverage="PARTIAL"),
+        scan(db, other, c),
+    ):
+        with pytest.raises(IntegrityError), db.begin_nested():
+            branch.baseline_scan_id = invalid.id
+            db.flush()
+        assert branch.baseline_scan_id == first.id
+    newer = scan(db, branch, c, a)
+    with pytest.raises(StaleDataError), db.begin_nested():
+        # Simulate another writer advancing the stored version.
+        db.execute(
+            text("UPDATE repository_branches SET version=version+1 WHERE id=:id"),
+            {"id": branch.id},
+        )
+        branch.baseline_scan_id = newer.id
+        db.flush()
+    branch.baseline_scan_id = newer.id
+    db.flush()
+    assert branch.baseline_scan_id == newer.id
+
+
+def test_scope_and_history(db, history):
+    branch, (a, b, _) = history
+    full = scan(db, branch, a)
+    incremental = scan(db, branch, b, a)
+    old, new = [
+        add(
+            db,
+            m.SourceFile,
+            commit_id=commit.id,
+            path=path,
+            language="python",
+            content_hash="test",
+        )
+        for commit, path in [(a, "a.py"), (b, "b.py")]
+    ]
+    diff = {
+        "repository_id": branch.repository_id,
+        "commit_id": b.id,
+        "base_commit_id": a.id,
+    }
+    add(
+        db,
+        m.CodeChange,
+        **diff,
+        kind="RENAMED",
+        previous_path=old.path,
+        current_path=new.path,
+    )
+    add(db, m.CodeChange, **diff, kind="DELETED", previous_path="gone.py")
+    sym = add(
+        db,
+        m.CodeSymbol,
+        file_id=new.id,
+        name="f",
+        qualified_name="b.f",
+        symbol_type="function",
+        start_line=1,
+        end_line=2,
+    )
+    reject(
+        db,
+        m.CodeRelationship,
+        commit_id=b.id,
+        source_file_id=new.id,
+        target_file_id=old.id,
+        kind="CALLS",
+    )
+    add(
+        db,
+        m.ScanTarget,
+        scan_id=full.id,
+        commit_id=a.id,
+        file_id=old.id,
+        reason="INITIAL_FULL",
+    )
+    target = {
+        "scan_id": incremental.id,
+        "commit_id": b.id,
+        "file_id": new.id,
+        "symbol_id": sym.id,
+        "reason": "DEPENDENCY",
+    }
+    add(db, m.ScanTarget, **target)
+    reject(db, m.ScanTarget, **target)
+    reject(db, m.ScanTarget, **(target | {"file_id": old.id}))
+    fields = {
+        "repository_id": branch.repository_id,
+        "branch_id": branch.id,
+        "first_scan_id": full.id,
+        "last_scan_id": incremental.id,
+        "fingerprint": "fixture",
+        "category": "test",
+        "severity": "INFO",
+        "confidence": 0.5,
+        "detection_source": "fixture",
+        "status": "OPEN",
+    }
+    finding = add(db, m.Vulnerability, **fields)
+    reject(db, m.Vulnerability, **fields)
+    for run, file in [(full, old), (incremental, new)]:
+        add(
+            db,
+            m.VulnerabilityOccurrence,
+            vulnerability_id=finding.id,
+            branch_id=branch.id,
+            scan_id=run.id,
+            commit_id=run.commit_id,
+            file_id=file.id,
+            scanner="fixture",
+            validation="PENDING",
+        )
+    finding.status = "RESOLVED"
+    db.flush()
+    with pytest.raises(IntegrityError), db.begin_nested():
+        db.delete(full)
+        db.flush()
+    rows = db.scalars(
+        select(m.VulnerabilityOccurrence).where(
+            m.VulnerabilityOccurrence.vulnerability_id == finding.id
+        )
+    )
+    assert {row.file.path for row in rows} == {"a.py", "b.py"}

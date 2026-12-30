@@ -63,3 +63,15 @@ Read the [scope](docs/PROJECT_SCOPE.md), [architecture](docs/ARCHITECTURE.md), [
 ## Original research vision
 
 AN AUTONOMOUS MULTI-AGENT PURPLE TEAMING AND SELF-HEALING CYBER DEFENSE FRAMEWORK
+
+## Phase 2 persistence
+
+See [Database design](docs/DATABASE_DESIGN.md) for migration and retention details. From the repository root after creating .env and installing dependencies, run
+
+```sh
+docker compose up -d --wait postgres
+(cd backend && uv run alembic upgrade head)
+(cd backend && SECURELEN_TEST_POSTGRES=1 uv run pytest -q)
+```
+
+The backend reads POSTGRES_PASSWORD and optional POSTGRES_HOST, POSTGRES_PORT, POSTGRES_USER and POSTGRES_DB from the environment or root .env. Defaults match the local Compose service. Override connection settings only for a separately provisioned database. Tests skip PostgreSQL unless explicitly enabled and use their own disposable Docker instance. Health remains independent of the database.

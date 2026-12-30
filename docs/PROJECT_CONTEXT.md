@@ -4,3 +4,4 @@
 - Development setup adds instructions, portable skills and optional tooling. See CLOUD_SETUP.md for setup and verification.
 - Approved design, pending implementation. Establish an initial repository-wide security baseline. Subsequent analyses use trusted Git changes plus affected callers, dependencies and boundaries. Account for deletions and renames, retain finding history privately and widen coverage when risk warrants.
 - Decision. Use Git and ripgrep for navigation. Follow README checks for backend (uv) and frontend (npm). No application phase is authorized by setup alone.
+- Phase 2 adds SQLAlchemy persistence, Alembic and isolated PostgreSQL tests. See DATABASE_DESIGN.md. No workflow services or new routes are active.

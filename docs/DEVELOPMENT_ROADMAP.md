@@ -1,7 +1,7 @@
 # Proposed roadmap
 
-1. **Foundation (current)** — verify local startup, health, tests and conventions. Stop here pending further instructions.
-2. **Access and persistence** — design identity, repository permissions, migrations and audit records. Test tenant isolation.
+1. **Foundation** — verify local startup, health, tests and conventions.
+2. **Persistence (current)** — Maintain the schema, migration and isolated database tests. Access controls and tenant isolation tests remain prerequisites for intake.
 3. **Repository intake** — establish authorized snapshots, authenticated events and replay protection. Verify isolation before processing input.
 4. **Full baseline** — introduce workers, parsing, graphs and approved assessment adapters. Test failure recovery and coverage accounting.
 5. **Incremental evaluation** — add impact analysis and fallback. Benchmark against full runs and review missed coverage.

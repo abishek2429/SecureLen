@@ -4,7 +4,7 @@ Phase 1 runs two independent processes. React renders a static landing page. Fas
 
 ## Planned boundaries
 
-Keep one Python application and dependency graph so API and future Celery workers can share versioned contracts. Long-running work belongs on workers with Redis as broker. PostgreSQL will hold authoritative state through SQLAlchemy and Alembic. Workers coordinate isolated execution outside the API trust boundary.
+Keep one Python application and dependency graph so API and future Celery workers can share versioned contracts. Long-running work belongs on workers with Redis as broker. Phase 2 provides the [schema](DATABASE_DESIGN.md) for PostgreSQL to hold authoritative state through SQLAlchemy and Alembic. Workers coordinate isolated execution outside the API trust boundary.
 
 The following names reserve future packages under backend/app. Create each with its first implementation. Exchange immutable revision identifiers and typed records across modules. Only composition code selects concrete adapters.
 
@@ -41,4 +41,4 @@ The protocols in app/ports.py separate tools and AI providers. Future Semgrep, G
 
 ## Open decisions
 
-Branch policy, graph storage, dynamic import handling, impact thresholds, finding identity across moves, evidence retention and isolation technology require evaluation. Compare targeted and complete runs on identical authorized revisions with matching tool versions before trusting scope reductions. Measure coverage disagreements alongside runtime.
+Branch policy, graph storage scaling, dynamic import handling, impact thresholds, finding identity across moves, evidence retention and isolation technology require evaluation. Compare targeted and complete runs on identical authorized revisions with matching tool versions before trusting scope reductions. Measure coverage disagreements alongside runtime.

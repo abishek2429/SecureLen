@@ -16,3 +16,7 @@ Phase 1 is a foundation for change-aware academic security assessment. Read READ
 - Use least privilege. Preserve sandbox and network restrictions. Review third-party code and pin downloads. Keep complete security evidence private. Use explicit RTK only for routine summaries, never for security checks or error diagnosis. Correctness and safety take priority over brevity.
 - Run affected checks first. Broaden regression and security coverage for shared dependencies, trust boundaries or architecture changes. Inspect the final diff including untracked files. Update concise project memory only for durable changes.
 - Finish with changes, actual verification, risks and blockers. Never invent results, availability or completed work.
+
+## Persistence
+
+Use the existing Dev branch. Follow docs/DATABASE_DESIGN.md. Keep SQLAlchemy mappings and reviewed Alembic migrations synchronized. Use bounded transactions and UTC. Preserve snapshot and branch keys, optimistic version checks and historical references. Never log credentials or raw evidence. Run SECURELEN_TEST_POSTGRES=1 uv run pytest from backend with Docker. Only test downgrades on disposable databases.

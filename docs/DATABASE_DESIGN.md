@@ -1,0 +1,75 @@
+# Database design
+
+PostgreSQL 17 holds revision metadata and history. SQLAlchemy maps UUID identities and timezone-aware timestamps. The application connects in UTC. Alembic owns DDL.
+
+```mermaid
+erDiagram
+ User ||--o{ Project : owns
+ Project ||--o{ Repository : groups
+ Repository ||--o{ RepositoryBranch : tracks
+ Repository ||--o{ Commit : contains
+ Commit ||--o{ CommitParent : child
+ Commit ||--o{ CommitParent : parent
+ RepositoryBranch ||--o{ Scan : runs
+ RepositoryBranch |o--o| Scan : baseline
+ Commit ||--o{ Scan : target
+ Commit ||--o{ SourceFile : snapshots
+ SourceFile ||--o{ CodeSymbol : defines
+ SourceFile ||--o{ CodeRelationship : endpoint
+ CodeSymbol |o--o{ CodeRelationship : refines
+ Commit ||--o{ CodeChange : compared
+ Scan ||--o{ ScanTarget : selects
+ SourceFile ||--o{ ScanTarget : scopes
+ RepositoryBranch ||--o{ Vulnerability : tracks
+ Vulnerability ||--o{ VulnerabilityOccurrence : retains
+ Scan ||--o{ VulnerabilityOccurrence : observes
+ Vulnerability ||--o{ Remediation : recommends
+ Repository ||--o{ WebhookEvent : receives
+ User |o--o{ AuditLog : acts
+```
+
+## Ownership and history
+
+Users own named projects. Each repository belongs to one project and has a unique provider and external ID pair. Branch names are unique per repository. A branch tracks its latest observed commit independently of its trusted baseline scan. Commits are shared across branches, keyed by repository and SHA. Ordered commit parents form the only extra table, preserving first-parent order and arbitrary merges. Importers must reject longer ancestry cycles.
+
+## Snapshot and scope
+
+Source files store paths, language and hashes per commit. Code symbols attach qualified spans to those files. Each directed code relationship has two file endpoints, optionally refined by symbols from the corresponding files. Composite keys enforce a single snapshot. Code changes retain both revision IDs and old/new paths even for deleted files. Rename records link historical paths without assuming that identical hashes imply identity. Optional JSONB ranges describe old and new diff hunks.
+
+Scan targets record a file and optionally a symbol in the target revision with one row per selection reason. Deletions remain in the diff and affected surviving targets belong to the new snapshot. Scans retain mode, trigger, timing, failure and coverage. Duration derives from timestamps. JSONB coverage can hold tool versions, exclusions and per-tool counts.
+
+## Baselines and incremental persistence
+
+1. Persist repository, branch and immutable commits. Queue a FULL scan against a pinned commit. Store its complete file and relationship snapshot, targets and observations. A full fallback uses FULL with a FULL_FALLBACK reason and records the reason in coverage details.
+2. The generated scans.eligible_id equals the scan UUID only for COMPLETED with COMPLETE coverage. The branch foreign key pairs this value with the branch ID. Publish the pointer in the same transaction as successful reconciliation. Complete means all required work for the declared scope succeeded. Partial results remain queryable. The baseline commit comes from the referenced scan.
+3. Webhook events deduplicate by provider and delivery ID. Future consumers must atomically claim work and handle retries. Advance the observed head separately. Compare against the trusted commit, retaining both snapshots, diff hunks and all selection reasons. INCREMENTAL requires a base commit. Carry forward unchanged metadata when materializing the next snapshot.
+4. Capture branch version, head and prior baseline at scheduling. At publication verify all three against the original values. Use a conditional update matching that version and increment it, or flush the originally loaded versioned ORM object. On zero rows or StaleDataError roll back and reassess. Reloading a fresh object without comparing the scheduled version loses this protection. Bulk SQL bypasses ORM version checks. The schema cannot determine ancestry, actual completeness or freshness by itself.
+
+## Findings and retention
+
+Each vulnerability has a unique fingerprint per branch, severity, confidence from zero to one and first/last observed scans. Future fingerprints should include stable rule identity, normalized context and symbol identity across moves, avoiding dependence on line numbers alone. Versioning and collision handling remain open. Occurrences retain the scanner, validation, optional symbol, line span and sanitized evidence at a scan's target commit. Read the historical path through the linked source file. Fileless observations are currently unsupported.
+
+OPEN, UNDER_REVIEW, CONFIRMED, RESOLVED, REOPENED and FALSE_POSITIVE represent current state. Remediations retain source, proposed change and verification separately. Only verified coverage can justify resolution. Never change unscanned findings based on absence. First/last chronology and transitions require future service checks. Audit logs identify actor (null for system), action and resource without a polymorphic foreign key.
+
+No delete cascades. PostgreSQL NO ACTION blocks deleting referenced parents. Use disabled or disconnected states and retain historical records. Leaf rows remain mutable by privileged writers. Deny DELETE and schema ownership to runtime roles, restrict updates to historical tables and plan a reviewed retention policy before production. No automatic purge exists.
+
+## Indexes and security
+
+Composite uniqueness supports scoped foreign keys. Branch/time and status/time indexes support history and queues. Forward and reverse edge indexes start with commit and endpoint file, followed by symbol. Occurrences support lookup by scan or finding. Target uniqueness treats null symbols as equal (PostgreSQL 15+). PostgreSQL text indexes impose key size limits on very long paths. Benchmark before adding partitions or more indexes.
+
+Use credential-free repository URLs. Never persist access tokens, raw webhook bodies or complete source. Validate and redact metadata, commit subjects, failures, recommendations, evidence and audit fields before insertion. JSONB does not sanitize input. Keep credentials outside version control. Use separate migration and restricted application roles for shared deployments. The Compose bootstrap role is for local setup only. Tenant authorization remains future work.
+
+## Migrations
+
+Follow the root README for local credentials and dependency setup. From the repository root with the default Compose settings run
+
+```sh
+docker compose up -d --wait postgres
+cd backend
+uv run alembic upgrade head
+uv run alembic current
+uv run alembic check
+SECURELEN_TEST_POSTGRES=1 uv run pytest -q
+```
+
+The tests create a separate temporary PostgreSQL 17 container on a random loopback port. They exercise downgrade to base and re-upgrade. Never downgrade a populated installation to base, which drops all application tables. Back up before schema changes. Generate future revisions against a disposable upgraded database using `uv run alembic revision --autogenerate -m "describe change"`. Review constraints, enum checks and ordering manually. The branch baseline foreign key must be added after scans and dropped before scans.
