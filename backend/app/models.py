@@ -2,7 +2,7 @@ from datetime import datetime, timedelta
 from typing import ClassVar
 from uuid import UUID
 
-from sqlalchemy import BigInteger, Computed, Enum, ForeignKey, Index, func
+from sqlalchemy import BigInteger, Computed, Enum, ForeignKey, Index, column, func
 from sqlalchemy import CheckConstraint as Check
 from sqlalchemy import ForeignKeyConstraint as FK
 from sqlalchemy import UniqueConstraint as Unique
@@ -34,6 +34,10 @@ def location(prefix=""):
 
 
 class User(Record):
+    password_hash: Mapped[str | None]
+    __table_args__ = (
+        Index("uq_users_normalized_email", func.lower(column("email")), unique=True),
+    )
     __tablename__ = "users"
     email: Mapped[str] = col(unique=True)
     display_name: Mapped[str]
@@ -42,6 +46,8 @@ class User(Record):
 
 
 class Project(Record):
+    description: Mapped[str | None]
+    archived_at: Mapped[datetime | None]
     __tablename__ = "projects"
     owner_id: Mapped[UUID] = col(ForeignKey("users.id"))
     owner: Mapped[User] = relationship()
@@ -323,3 +329,13 @@ class AuditLog(Record):
     resource_id: Mapped[UUID]
     sanitized_metadata: Mapped[dict | None] = col(JSONB)
     __table_args__ = (Index(None, "resource_type", "resource_id", "created_at"),)
+
+
+class AuthSession(Record):
+    __tablename__ = "auth_sessions"
+    user_id: Mapped[UUID] = col(ForeignKey("users.id"), index=True)
+    access_digest: Mapped[str] = col(unique=True)
+    refresh_digest: Mapped[str] = col(unique=True)
+    access_until: Mapped[datetime]
+    expires_at: Mapped[datetime] = col(index=True)
+    revoked_at: Mapped[datetime | None]

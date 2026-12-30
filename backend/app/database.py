@@ -13,7 +13,7 @@ from app.config import Settings
 def get_engine() -> Engine:
     cfg = Settings()
     if not cfg.postgres_password:
-        raise ValueError("POSTGRES_PASSWORD is required for database access")
+        raise ConnectionError("POSTGRES_PASSWORD is required for database access")
     url = URL.create(
         "postgresql+psycopg",
         username=cfg.postgres_user,
@@ -26,13 +26,17 @@ def get_engine() -> Engine:
         url,
         pool_pre_ping=True,
         hide_parameters=True,
-        connect_args={"options": "-c timezone=UTC"},
+        pool_timeout=2,
+        connect_args={
+            "connect_timeout": 2,
+            "options": "-c timezone=UTC -c statement_timeout=5000",
+        },
     )
 
 
 def session() -> Session:
     """Use with session() as db, db.begin() for a bounded transaction."""
-    return Session(get_engine())
+    return Session(get_engine(), expire_on_commit=False)
 
 
 class Base(DeclarativeBase):

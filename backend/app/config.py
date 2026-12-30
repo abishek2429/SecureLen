@@ -2,7 +2,7 @@ import logging
 from pathlib import Path
 from typing import Literal
 
-from pydantic import SecretStr
+from pydantic import AnyHttpUrl, Field, SecretStr, model_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 
@@ -10,6 +10,39 @@ class Settings(BaseSettings):
     model_config = SettingsConfigDict(
         env_file=Path(__file__).resolve().parents[2] / ".env", extra="ignore"
     )
+    environment: Literal["development", "production"] = "development"
+    docs_enabled: bool | None = None
+    allowed_hosts: list[str] = ["localhost", "127.0.0.1"]
+    origins: list[str] = [
+        "http://localhost:5173",
+        "http://127.0.0.1:5173",
+        "http://localhost:8000",
+        "http://127.0.0.1:8000",
+    ]
+    redis_password: SecretStr | None = None
+    redis_host: str = "127.0.0.1"
+    redis_port: int = 6379
+    auth_limit: int = Field(default=20, gt=0)
+    task_timeout: int = Field(default=120, ge=10)
+
+    @model_validator(mode="after")
+    def validate_origins(self):
+        if any("*" in host for host in self.allowed_hosts):
+            raise ValueError("Explicit hosts required")
+        for origin in self.origins:
+            url = AnyHttpUrl(origin)
+            if (
+                "*" in origin
+                or url.username
+                or url.password
+                or str(url) != origin + "/"
+                or url.path != "/"
+            ):
+                raise ValueError("Use explicit canonical origins")
+            if self.environment == "production" and url.scheme != "https":
+                raise ValueError("HTTPS required")
+        return self
+
     postgres_password: SecretStr | None = None
     postgres_user: str = "postgres"
     postgres_host: str = "127.0.0.1"
@@ -19,6 +52,8 @@ class Settings(BaseSettings):
 
 
 def configure_logging(settings: Settings) -> None:
+    # The structured route logger replaces raw request-target access logs.
+    logging.getLogger("uvicorn.access").disabled = True
     logging.basicConfig(
         level=settings.log_level,
         format="%(asctime)s %(levelname)s %(name)s %(message)s",

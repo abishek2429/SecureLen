@@ -4,7 +4,7 @@ Phase 1 runs two independent processes. React renders a static landing page. Fas
 
 ## Planned boundaries
 
-Keep one Python application and dependency graph so API and future Celery workers can share versioned contracts. Long-running work belongs on workers with Redis as broker. Phase 2 provides the [schema](DATABASE_DESIGN.md) for PostgreSQL to hold authoritative state through SQLAlchemy and Alembic. Workers coordinate isolated execution outside the API trust boundary.
+Keep one Python application and dependency graph so API and Celery workers can share versioned contracts. Long-running work belongs on workers with Redis as broker. Phase 2 provides the [schema](DATABASE_DESIGN.md) for PostgreSQL to hold authoritative state through SQLAlchemy and Alembic. Workers coordinate isolated execution outside the API trust boundary.
 
 The following names reserve future packages under backend/app. Create each with its first implementation. Exchange immutable revision identifiers and typed records across modules. Only composition code selects concrete adapters.
 
@@ -23,7 +23,7 @@ The following names reserve future packages under backend/app. Create each with 
 | reporting | Reporting and Notification renders approved records and delivers updates to permitted recipients. |
 | api and frontend | API and Dashboard accept requests and display persisted state. Routes delegate decisions to application services. |
 
-The protocols in app/ports.py separate tools and AI providers. Future Semgrep, Gitleaks, OSV-Scanner and ZAP adapters must enforce job scope, normalize evidence and distinguish failed execution from empty results. No adapter or worker is installed.
+The protocols in app/ports.py separate tools and AI providers. Future Semgrep, Gitleaks, OSV-Scanner and ZAP adapters must enforce job scope, normalize evidence and distinguish failed execution from empty results. The [Phase 3 API and worker](API_DESIGN.md) support project management and diagnostics. Assessment adapters remain unimplemented.
 
 ## First connection
 

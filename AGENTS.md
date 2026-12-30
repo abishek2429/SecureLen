@@ -21,3 +21,7 @@ Phase 1 is a foundation for change-aware academic security assessment. Read READ
 ## Persistence
 
 Use the existing Dev branch. Follow docs/DATABASE_DESIGN.md. Keep SQLAlchemy mappings and reviewed Alembic migrations synchronized. Use bounded transactions and UTC. Preserve snapshot and branch keys, optimistic version checks and historical references. Never log credentials or raw evidence. Run SECURELEN_TEST_POSTGRES=1 uv run pytest from backend with Docker. Only test downgrades on disposable databases.
+
+## HTTP and workers
+
+Keep versioned routes thin, whitelist input and output fields, and derive ownership from the active principal. Reuse the active-project scope for descendant lookups. Preserve opaque token rotation, CSRF checks, safe errors and sanitized logs. Never serialize credentials or sensitive task arguments. Use explicit JSON task names and queues with bounded retries. Test access isolation and worker delivery on disposable services. See docs/API_DESIGN.md.

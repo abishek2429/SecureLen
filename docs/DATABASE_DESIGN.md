@@ -57,7 +57,7 @@ No delete cascades. PostgreSQL NO ACTION blocks deleting referenced parents. Use
 
 Composite uniqueness supports scoped foreign keys. Branch/time and status/time indexes support history and queues. Forward and reverse edge indexes start with commit and endpoint file, followed by symbol. Occurrences support lookup by scan or finding. Target uniqueness treats null symbols as equal (PostgreSQL 15+). PostgreSQL text indexes impose key size limits on very long paths. Benchmark before adding partitions or more indexes.
 
-Use credential-free repository URLs. Never persist access tokens, raw webhook bodies or complete source. Validate and redact metadata, commit subjects, failures, recommendations, evidence and audit fields before insertion. JSONB does not sanitize input. Keep credentials outside version control. Use separate migration and restricted application roles for shared deployments. The Compose bootstrap role is for local setup only. Tenant authorization remains future work.
+Use credential-free repository URLs. Never persist access tokens, raw webhook bodies or complete source. Validate and redact metadata, commit subjects, failures, recommendations, evidence and audit fields before insertion. JSONB does not sanitize input. Keep credentials outside version control. Use separate migration and restricted application roles for shared deployments. The Compose bootstrap role is for local setup only. Phase 3 adds owner-scoped application queries. Database-level tenant isolation remains future work.
 
 ## Migrations
 
@@ -73,3 +73,7 @@ SECURELEN_TEST_POSTGRES=1 uv run pytest -q
 ```
 
 The tests create a separate temporary PostgreSQL 17 container on a random loopback port. They exercise downgrade to base and re-upgrade. Never downgrade a populated installation to base, which drops all application tables. Back up before schema changes. Generate future revisions against a disposable upgraded database using `uv run alembic revision --autogenerate -m "describe change"`. Review constraints, enum checks and ordering manually. The branch baseline foreign key must be added after scans and dropped before scans.
+
+## Phase 3 migration
+
+Revision 96db12ab3100 adds a unique lower(email) index, nullable Argon2id password hashes for compatibility with existing users, project description and archival time, and auth_sessions linked to users. Review legacy case-insensitive collisions before upgrade. Conflicts abort migration without merging identities. Legacy accounts without a hash cannot log in. Session rows contain unique credential digests, access and absolute expiry and optional revocation time. A downgrade removes credentials, sessions and archive markers and can make archived records visible again. Use disposable databases for rollback testing. See [API design](API_DESIGN.md).

@@ -1,6 +1,6 @@
 # Security model
 
-Local development assumes a trusted workstation and Docker operator. Compose publishes only loopback ports. Local administrators can inspect container credentials. Keep environment files private and use separate disposable passwords. PostgreSQL initialization credentials are privileged and apply on first volume creation. Provision restricted application roles before connecting services. Redis is disposable. Never expose this unauthenticated API publicly.
+Local development assumes a trusted workstation and Docker operator. Compose publishes only loopback ports. Local administrators can inspect container credentials. Keep environment files private and use separate disposable passwords. PostgreSQL initialization credentials are privileged and apply on first volume creation. Provision restricted application roles before connecting services. Redis is disposable. Phase 3 protects user resources with server-backed sessions. Public authentication and health routes require deployment controls before public exposure. See [API design](API_DESIGN.md).
 
 ## Requirements before repository intake
 

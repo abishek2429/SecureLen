@@ -1,6 +1,6 @@
 # SecureLen
 
-An academic project exploring continuous security assessment as code changes. Phase 1 includes a React landing page, a FastAPI liveness endpoint and optional local data services.
+An academic project exploring continuous security assessment as code changes. Phase 3 includes a React landing page, authenticated FastAPI project management and an internal Celery diagnostic. See [API design](docs/API_DESIGN.md).
 
 ## Local setup
 
@@ -21,7 +21,7 @@ Install dependencies from the lockfiles.
 Start each process in a separate terminal.
 
 ```sh
-(cd backend && uv run uvicorn app.main:app --reload)
+(cd backend && uv run uvicorn app.main:app --reload --no-access-log)
 ```
 
 ```sh
@@ -64,14 +64,23 @@ Read the [scope](docs/PROJECT_SCOPE.md), [architecture](docs/ARCHITECTURE.md), [
 
 AN AUTONOMOUS MULTI-AGENT PURPLE TEAMING AND SELF-HEALING CYBER DEFENSE FRAMEWORK
 
-## Phase 2 persistence
+## Phase 3 API and worker
 
 See [Database design](docs/DATABASE_DESIGN.md) for migration and retention details. From the repository root after creating .env and installing dependencies, run
 
 ```sh
-docker compose up -d --wait postgres
+docker compose up -d --wait
 (cd backend && uv run alembic upgrade head)
 (cd backend && SECURELEN_TEST_POSTGRES=1 uv run pytest -q)
 ```
 
-The backend reads POSTGRES_PASSWORD and optional POSTGRES_HOST, POSTGRES_PORT, POSTGRES_USER and POSTGRES_DB from the environment or root .env. Defaults match the local Compose service. Override connection settings only for a separately provisioned database. Tests skip PostgreSQL unless explicitly enabled and use their own disposable Docker instance. Health remains independent of the database.
+The backend reads POSTGRES_PASSWORD and optional POSTGRES_HOST, POSTGRES_PORT, POSTGRES_USER and POSTGRES_DB from the environment or root .env. Defaults match the local Compose service. Override connection settings only for a separately provisioned database. The integration suite uses disposable PostgreSQL and Redis containers when explicitly enabled. Liveness remains independent of both services.
+
+For full functionality leave both Compose services running after migration. In separate terminals from the repository root, start the API and worker.
+
+```sh
+(cd backend && uv run uvicorn app.main:app --reload --no-access-log)
+(cd backend && uv run celery -A app.worker:worker worker --loglevel=INFO --concurrency=2 -Q securelen.internal)
+```
+
+Check [readiness](http://localhost:8000/api/v1/health/ready) and [interactive API docs](http://localhost:8000/docs). Send X-SecureLen with value 1 for all auth calls. Set REDIS_PASSWORD to the same value used by Compose. REDIS_HOST and REDIS_PORT default to 127.0.0.1 and 6379. For cookie, host, rate and timeout settings consult [API design](docs/API_DESIGN.md). Stop processes before running docker compose down.

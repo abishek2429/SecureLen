@@ -1,76 +1,22 @@
 """Opt-in PostgreSQL integration tests. Never use the configured application DB."""
 
 import os
-import secrets
-import subprocess
-import time
 from datetime import UTC, datetime, timedelta
-from pathlib import Path
 
 import pytest
 from alembic import command
-from alembic.config import Config
 from sqlalchemy import inspect, select, text
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm.exc import StaleDataError
 
 from app import models as m
 from app.database import get_engine, session
+from app.projects import owned
 
 pytestmark = pytest.mark.skipif(
     os.getenv("SECURELEN_TEST_POSTGRES") != "1",
     reason="set SECURELEN_TEST_POSTGRES=1 for disposable Docker database",
 )
-
-
-def docker(*args):
-    return subprocess.check_output(["docker", *args], text=True).strip()
-
-
-@pytest.fixture(scope="module")
-def database():
-    with pytest.MonkeyPatch.context() as env:
-        env.setenv("POSTGRES_PASSWORD", secrets.token_hex(32))
-        cid = docker(
-            "run",
-            "-d",
-            "--rm",
-            "-e",
-            "POSTGRES_PASSWORD",
-            "-p",
-            "127.0.0.1::5432",
-            "postgres:17-alpine",
-        )
-        get_engine.cache_clear()
-        try:
-            port = docker("port", cid, "5432/tcp").split(":")[1]
-            for key, value in {
-                "host": "127.0.0.1",
-                "port": port,
-                "user": "postgres",
-                "db": "postgres",
-            }.items():
-                env.setenv("POSTGRES_" + key.upper(), value)
-            for _ in range(60):
-                if (
-                    subprocess.run(
-                        ["docker", "exec", cid, "pg_isready", "-h", "127.0.0.1"],
-                        check=False,
-                    ).returncode
-                    == 0
-                ):
-                    break
-                time.sleep(0.5)
-            else:
-                pytest.fail("PostgreSQL did not start")
-            cfg = Config(str(Path(__file__).resolve().parents[1] / "alembic.ini"))
-            command.upgrade(cfg, "head")
-            yield cfg
-        finally:
-            if get_engine.cache_info().currsize:
-                get_engine().dispose()
-            get_engine.cache_clear()
-            docker("stop", cid)
 
 
 def test_migration_round_trip(database):
@@ -342,3 +288,41 @@ def test_scope_and_history(db, history):
         )
     )
     assert {row.file.path for row in rows} == {"a.py", "b.py"}
+    add(
+        db,
+        m.Remediation,
+        vulnerability_id=finding.id,
+        description="fixture",
+        source="fixture",
+        verification="PENDING",
+    )
+    owner = branch.repository.project.owner
+    stranger = add(
+        db, m.User, email="other@example.invalid", display_name="Other", status="ACTIVE"
+    )
+    for resource in (m.Repository, m.Scan, m.Vulnerability, m.Remediation):
+        assert db.scalar(owned(owner, resource)) is not None
+        assert db.scalar(owned(stranger, resource)) is None
+
+
+def test_upgrade_preserves_existing_records(database):
+    command.downgrade(database, "55ee9dfb2a4c")
+    with session() as db, db.begin():
+        db.execute(
+            text("""INSERT INTO users (id,email,display_name,status)
+        VALUES (gen_random_uuid(),'legacy@example.invalid','Legacy','ACTIVE')""")
+        )
+        db.execute(
+            text("""INSERT INTO projects (id,owner_id,name)
+        SELECT gen_random_uuid(),id,'Legacy' FROM users WHERE email='legacy@example.invalid'""")
+        )
+    command.upgrade(database, "head")
+    with session() as db:
+        project = db.scalars(select(m.Project).where(m.Project.name == "Legacy")).one()
+        assert project.owner.password_hash is None and project.archived_at is None
+        project.name = "uncommitted"
+        db.flush()
+    with session() as db:
+        assert (
+            db.scalar(select(m.Project).where(m.Project.name == "Legacy")) is not None
+        )
