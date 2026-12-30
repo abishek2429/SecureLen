@@ -5,6 +5,13 @@ An academic project exploring continuous security assessment as code changes. Ph
 ## Local setup
 
 Use Python 3.12, uv, Node.js 24 and npm. Docker with Compose v2 is needed only for PostgreSQL and Redis. Run these commands from the repository root in a POSIX shell.
+If your home directory is read-only, source the cache settings from the repository root in each terminal before installing dependencies or running checks. Both caches stay inside the ignored workspace directory.
+
+```sh
+. ./scripts/workspace-cache.sh
+```
+
+Install dependencies from the lockfiles.
 
 ```sh
 (cd backend && uv sync --locked)
