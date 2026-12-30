@@ -98,3 +98,8 @@ class Page[T](BaseModel):
     page: int
     per_page: int
     has_more: bool
+
+
+class ConnectedLink(Link):
+    synchronization_job_id: UUID | None
+    synchronization_status: str

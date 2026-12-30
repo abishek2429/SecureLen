@@ -189,7 +189,9 @@ def discovery(
     )
 
 
-@repositories.post("/projects/{project_id}/repositories", response_model=s.Link)
+@repositories.post(
+    "/projects/{project_id}/repositories", response_model=s.ConnectedLink
+)
 def connect(
     project_id: UUID,
     data: s.Connect,
@@ -199,7 +201,12 @@ def connect(
     request: Request,
 ):
     """Require repository administrator permission and explicit assessment authorization."""
-    return svc.connect(db, user, gh, project_id, data, request.state.request_id)
+    repo, job = svc.connect(db, user, gh, project_id, data, request.state.request_id)
+    return s.ConnectedLink(
+        **s.Link.model_validate(repo, from_attributes=True).model_dump(),
+        synchronization_job_id=job.id if job else None,
+        synchronization_status=job.status if job else "CURRENT",
+    )
 
 
 @repositories.get("/projects/{project_id}/repositories", response_model=s.Page[s.Link])

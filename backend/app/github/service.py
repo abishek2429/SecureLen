@@ -169,8 +169,23 @@ def connect(db, user, gh, pid, data, request_id):
     db.flush()
     audit(db, user.id, "installation_associated", request_id, repo)
     audit(db, user.id, "connected", request_id, repo)
+    from app.sync.jobs import publish, schedule
+
+    branch = next(b for b in repo.branches if b.name == head.name)
+    job, send = schedule(
+        db,
+        user,
+        repo,
+        branch,
+        head.sha,
+        "INITIAL" if not branch.latest_commit_id else "FETCH",
+        "CONNECT",
+        request_id,
+    )
     db.commit()
-    return repo
+    if send:
+        publish(db, job)
+    return repo, job
 
 
 def disconnect(db, user, rid, request_id):

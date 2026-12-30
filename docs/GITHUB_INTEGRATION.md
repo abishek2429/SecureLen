@@ -1,13 +1,13 @@
 # GitHub App integration
 
-Phase 4 connects metadata and records monitoring intent. There is no checkout, file download for analysis, webhook listener, synchronization, scan dispatch or automatic assessment. The React landing page does not implement an integration UI.
+Phase 4 connects metadata and records monitoring intent. Phase 5 adds [queued repository synchronization](REPOSITORY_SYNC.md) after connection. Phase 6 adds optional [push delivery](#push-webhooks). Assessments remain pending. The React landing page does not implement an integration UI.
 
 ## Register a development App
 
 1. Sign in to GitHub. Open your profile or organization's **Settings → Developer settings → GitHub Apps → New GitHub App**. Use a distinct name, an accurate description and your application's homepage. For a local test use http://localhost:5173/ as the landing page.
 2. In user authorization settings register exactly one callback, http://localhost:8000/api/v1/integrations/github/callback for local use. Keep expiring user authorization tokens enabled. Leave **Request user authorization (OAuth) during installation** off. SecureLen starts OAuth separately. Device flow is unnecessary.
-3. Set **Setup URL** to http://localhost:8000/api/v1/integrations/github/installation/callback. Leave redirect on update off. Disable active webhook delivery. External installation changes require another discovery or verification request.
-4. Select **Repository permissions → Contents → Read-only** for branch metadata. Leave **Metadata** at its mandatory read-only level. No account, organization, administrative, secrets, workflow or write grants are needed. GitHub user admin authority is checked separately. Subscribe to no events.
+3. Set **Setup URL** to http://localhost:8000/api/v1/integrations/github/installation/callback. Leave redirect on update off. Initially leave webhook delivery disabled. External installation changes require another discovery or verification request.
+4. Select **Repository permissions → Contents → Read-only** for branch metadata. Leave **Metadata** at its mandatory read-only level. No account, organization, administrative, secrets, workflow or write grants are needed. GitHub user admin authority is checked separately. Add Push only when the receiver is ready.
 5. Restrict installation to your account for personal development. For other accounts or organizations, allow installation on any account only if distribution is authorized. Organization approval, repository selection and SSO policy still apply. Create the App, copy its numeric App ID, slug from its public URL and Client ID. Generate a client secret and a private key. Store the downloaded PEM outside the checkout with owner-only access.
 6. Configure the ignored root .env (or secret manager) and restart the API. Use the same browser hostname throughout. In shared environments replace both callback URLs with stable HTTPS URLs and set ALLOWED_HOSTS and ORIGINS accordingly. Forward the original host and scheme only through a trusted proxy.
 
@@ -36,7 +36,7 @@ App JWTs use RS256 with client ID as issuer and clock skew allowance. Installati
 
 ## Run and verify manually
 
-Start the documented local PostgreSQL and Redis services. From backend run `uv sync --locked`, `uv run alembic upgrade head` and `uv run uvicorn app.main:app --no-access-log`. No worker is required. In the same browser use /docs or an authorized first-party client. Register, log in using X-SecureLen set to 1, authorize Swagger with the temporary SecureLen access token and create a project. Keep provider secrets out of the browser.
+Start the documented local PostgreSQL and Redis services. From backend run `uv sync --locked`, `uv run alembic upgrade head` and `uv run uvicorn app.main:app --no-access-log`. Run the repositories worker for synchronization. In the same browser use /docs or an authorized first-party client. Register, log in using X-SecureLen set to 1, authorize Swagger with the temporary SecureLen access token and create a project. Keep provider secrets out of the browser.
 
 All paths below are relative to /api/v1. G denotes /integrations/github. All calls except the two callbacks require bearer authentication.
 
@@ -77,8 +77,39 @@ Check that the observed SHA matches GitHub, awaiting_initial_assessment is true 
 - Disconnect clears local installation and identity references, preserving branch and scan history. Identity unlink would remove a person's shared grant and is not implemented. Uninstalling on GitHub affects the entire installation. SecureLen never uninstalls.
 - 503 when disabled or misconfigured leaves unrelated routes available. Check key format, exact URLs, host and origin settings, connectivity and API version. For invalid state restart in the same browser within five minutes. Verify Redis and proxy scheme. For 403 check admin rights, SSO, repository selection and organization approval. Empty repositories need a branch before connection. For 409 check identity binding or ownership transfer.
 - Cloud workspaces may lack credentials, stable HTTPS ingress or persistent Redis. A browser callback must reach the same API and Redis challenge. Use a dedicated authorized development App, never temporary hardcoded hosts. The GitHub connector is not an App credential. Run `SECURELEN_TEST_POSTGRES=1 uv run pytest -q` for isolated tests with mocked GitHub.
-- Future work will configure GITHUB_WEBHOOK_SECRET separately, verify signatures and deduplicate deliveries. Subscribe to push when supported. Handle installation and installation_repositories events, including suspension and removal. Before any future job, check active project, connected status, branch monitoring, current user and installation authority again. Never enqueue credentials.
+- See [push webhooks](#push-webhooks) for optional GitHub App delivery. Installation changes still require access verification.
 
 ## Official GitHub references
 
 [User access tokens and PKCE](https://docs.github.com/en/apps/creating-github-apps/authenticating-with-a-github-app/generating-a-user-access-token-for-a-github-app) · [Refresh](https://docs.github.com/en/apps/creating-github-apps/authenticating-with-a-github-app/refreshing-user-access-tokens) · [Setup URL](https://docs.github.com/en/apps/creating-github-apps/registering-a-github-app/about-the-setup-url) · [Installations](https://docs.github.com/en/rest/apps/installations) · [App JWT](https://docs.github.com/en/apps/creating-github-apps/authenticating-with-a-github-app/generating-a-json-web-token-jwt-for-a-github-app) · [Installation tokens](https://docs.github.com/en/apps/creating-github-apps/authenticating-with-a-github-app/generating-an-installation-access-token-for-a-github-app)
+
+## Push webhooks
+
+Optional since Prompt 06. SecureLen accepts GitHub App push notifications for synchronization only. No additional GitHub permissions or Python packages are required. Keep delivery disabled until the following setup is complete.
+
+1. Configure the App as above. From backend run `uv run alembic upgrade head` and restart the API and workers. Configure the [private repository worker](REPOSITORY_SYNC.md) and the README internal worker, with shared PostgreSQL, Redis and matching job timeouts. The internal queue runs dispatch. Only the repositories queue performs Git work.
+2. Generate a unique webhook secret with a password manager or `openssl rand -hex 32`. Configure the same value in the App and the API's GITHUB_WEBHOOK_SECRET, separately from client and encryption secrets. Use at least 32 random characters. Restart after rotation and redeliver any missed pushes. Never log the request body or signature.
+3. Run exactly one Celery Beat scheduler with the same broker. From backend, using a private writable state directory outside the checkout, run
+
+   ```sh
+   umask 077
+   mkdir -p "$HOME/.local/state/securelen"
+   uv run celery -A app.worker:worker beat --loglevel=INFO --schedule "$HOME/.local/state/securelen/beat"
+   ```
+
+4. In **GitHub App settings → Webhook**, set the URL to `https://<approved-host>/api/v1/integrations/github/webhook`, configure the secret and enable SSL verification. Use JSON. Include the actual host in ALLOWED_HOSTS. The proxy must preserve original bytes, enforce ingress limits and avoid logging sensitive headers. Expose only the intended path. GitHub cannot deliver to localhost.
+5. Under **Subscribe to events** select **Push**, enable delivery and save. Check the ping in **Advanced → Recent deliveries**. A ping only confirms HTTP receipt. On a designated test installation connect a monitored branch, wait for initial synchronization, then send an authorized test push. Confirm HTTP 202, a PUSH job with the exact target and a matching snapshot via the owner-only sync history and status endpoints. Redeliver it and verify no extra dispatch. Verify other branches and projects remain isolated.
+
+### Delivery contract and recovery
+
+The receiver checks HMAC-SHA256 on bounded original bytes before decoding JSON. It matches installation, immutable repository and owner IDs, active account, linked identity, active project and monitored ref. PostgreSQL commits the receipt and all eligible recipients together. Unrelated events and tags receive an empty acknowledgement. Installation lifecycle events are not processed. Workers recheck grants and GitHub admin authority before repository access.
+
+Beat sends a short-lived poll every 10 seconds to securelen.internal. A poll claims up to 20 due rows using row locks with SKIP LOCKED. Distinct targets wait behind active work. Identical active work can share a job. Dispatch commits the job link before publishing a job ID. Failed publication is retried on later polls. After SYNC_JOB_TIMEOUT plus 60 seconds, interrupted jobs can be replaced. Dispatch permits three scheduling attempts. The existing job worker separately retries transient failures and fences stale attempts. A later poll records completion or failure. Monitor oldest due work and failed rows. Readiness alone does not establish Beat or worker health.
+
+Check host, App configuration, secret and proxy byte preservation for failures. GitHub expects a response within 10 seconds. Use Recent deliveries to redeliver missed requests. Payloads above 2 MiB require manual synchronization. Accepted deliveries deduplicate even after failure. After retry exhaustion correct the cause, verify authorization, then use manual sync with the original target SHA. Do not substitute the current head for an unavailable target. Reconcile missed events explicitly. There is no automatic GitHub delivery backfill.
+
+A deletion schedules an internal CHECK_BRANCH job without a SHA. A verified missing branch is flagged missing, preserving monitoring intent and history. An existing branch makes the old deletion a no-op. Recreated branches can synchronize again. Only a successful sync of the verified current head advances synchronized state. An unreachable force-pushed target may fail. No scan or baseline is created.
+
+For local verification use `SECURELEN_TEST_POSTGRES=1 uv run pytest -q tests/test_webhooks.py` in backend. Fixtures sign synthetic events and use disposable services, mock GitHub and local Git. Live delivery needs a separate authorized environment.
+
+Official references include GitHub's [signature guidance](https://github.com/github/docs/blob/main/content/webhooks/using-webhooks/validating-webhook-deliveries.md), [delivery guidance](https://github.com/github/docs/blob/main/content/webhooks/using-webhooks/best-practices-for-using-webhooks.md) and [webhook-push schema](https://github.com/github/rest-api-description/blob/main/descriptions/api.github.com/api.github.com.json).

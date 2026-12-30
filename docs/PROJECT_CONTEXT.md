@@ -1,4 +1,6 @@
-# SecureLen project memory
+# SecureLen milestone history
+
+Use [project state](PROJECT_STATE.md) for current status and continuation. These entries describe individual milestones at delivery.
 
 - Baseline ca9d719 contains only README.md and Apache-2.0 LICENSE. The README describes autonomous multi-agent purple teaming and self-healing cyber defense. Phase 1 (049acb5) adds a React landing page, FastAPI liveness endpoint and optional local services.
 - Development setup adds instructions, portable skills and optional tooling. See CLOUD_SETUP.md for setup and verification.
@@ -7,3 +9,7 @@
 - Phase 2 adds SQLAlchemy persistence, Alembic and isolated PostgreSQL tests. See DATABASE_DESIGN.md. No workflow services or new routes are active.
 - Phase 3 implements /api/v1 auth, profiles, owner-scoped projects, readiness and diagnostic Celery delivery. See API_DESIGN.md. Repository intake and assessment remain out of scope.
 - Phase 4 adds optional GitHub App identity, repository metadata and monitoring configuration. GITHUB_INTEGRATION.md documents setup. No synchronization, webhooks or scans.
+- Phase 5 adds authorized Git synchronization. See REPOSITORY_SYNC.md for the dedicated securelen.repositories worker, filesystem and lock requirements. No scans or webhook processing.
+
+- Prompt 06A records the open-source-first strategy and revised roadmap. Prompt 06 has delivery persistence only. Webhook processing remains outstanding before continuous assessments. See IMPLEMENTATION_AUDIT.md.
+- Prompt 06 completed after 06A. Signed GitHub pushes enqueue exact-commit synchronization through durable per-connection dispatches. See GITHUB_INTEGRATION.md. Live delivery remains unverified.

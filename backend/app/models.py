@@ -2,7 +2,7 @@ from datetime import datetime, timedelta
 from typing import ClassVar
 from uuid import UUID
 
-from sqlalchemy import BigInteger, Computed, Enum, ForeignKey, Index, column, func
+from sqlalchemy import BigInteger, Computed, Enum, ForeignKey, Index, column, func, text
 from sqlalchemy import CheckConstraint as Check
 from sqlalchemy import ForeignKeyConstraint as FK
 from sqlalchemy import UniqueConstraint as Unique
@@ -79,6 +79,8 @@ class Repository(Record):
 
 
 class Commit(Record):
+    message: Mapped[str | None]
+    committer: Mapped[str | None]
     __tablename__ = "commits"
     repository_id: Mapped[UUID] = col(ForeignKey("repositories.id"))
     sha: Mapped[str]
@@ -323,7 +325,8 @@ class Remediation(Record):
 
 class WebhookEvent(Record):
     __tablename__ = "webhook_events"
-    repository_id: Mapped[UUID] = col(ForeignKey("repositories.id"), index=True)
+    body_digest: Mapped[str | None] = col(unique=True)
+    repository_id: Mapped[UUID | None] = col(ForeignKey("repositories.id"), index=True)
     provider: Mapped[str]
     delivery_id: Mapped[str]
     event_type: Mapped[str]
@@ -357,3 +360,82 @@ class GitHubIdentity(Record):
     user_id: Mapped[UUID] = col(ForeignKey("users.id"), unique=True)
     github_id: Mapped[int] = col(BigInteger, unique=True)
     credentials: Mapped[bytes]
+
+
+class SynchronizationJob(Record):
+    __tablename__ = "synchronization_jobs"
+    repository_id: Mapped[UUID]
+    branch_id: Mapped[UUID]
+    actor_id: Mapped[UUID] = col(ForeignKey("users.id"))
+    branch_version: Mapped[int]
+    requested_sha: Mapped[str | None]
+    resolved_sha: Mapped[str | None]
+    operation: Mapped[str]
+    trigger: Mapped[str]
+    status: Mapped[str]
+    attempts: Mapped[int] = col(default=0)
+    started_at: Mapped[datetime | None]
+    completed_at: Mapped[datetime | None]
+    failure_code: Mapped[str | None]
+    correlation_id: Mapped[str]
+    measurements: Mapped[dict | None] = col(JSONB)
+    __table_args__ = (
+        FK(
+            ["repository_id", "branch_id"],
+            ["repository_branches.repository_id", "repository_branches.id"],
+        ),
+        Check(
+            "status IN ('QUEUED','RUNNING','COMPLETED','FAILED','CANCELLED')",
+            name="lifecycle",
+        ),
+        Check(
+            "operation IN ('INITIAL','FETCH','SNAPSHOT','CLEANUP','CHECK_BRANCH')",
+            name="operation",
+        ),
+        Index(None, "repository_id", "created_at"),
+        Index(
+            "uq_sync_active_branch",
+            "branch_id",
+            unique=True,
+            postgresql_where=text("status IN ('QUEUED','RUNNING')"),
+        ),
+    )
+
+
+class RepositorySnapshot(Record):
+    __tablename__ = "repository_snapshots"
+    repository_id: Mapped[UUID]
+    commit_id: Mapped[UUID]
+    sha: Mapped[str]
+    status: Mapped[str]
+    inventory: Mapped[dict] = col(JSONB)
+    digest: Mapped[str]
+    last_used_at: Mapped[datetime]
+    __table_args__ = (
+        revision(),
+        Unique("repository_id", "sha"),
+        Check("status IN ('AVAILABLE','REMOVED','INVALID')", name="state"),
+    )
+
+
+class WebhookDispatch(Record):
+    """Durable per-connection work. One delivery may concern several projects."""
+
+    __tablename__ = "webhook_dispatches"
+    event_id: Mapped[UUID] = col(ForeignKey("webhook_events.id"))
+    repository_id: Mapped[UUID]
+    branch_id: Mapped[UUID]
+    installation_id: Mapped[int] = col(BigInteger)
+    connected_at: Mapped[datetime]
+    target_sha: Mapped[str | None]
+    job_id: Mapped[UUID | None] = col(ForeignKey("synchronization_jobs.id"))
+    status: Mapped[e.Processing] = choice(e.Processing)
+    attempts: Mapped[int] = col(default=0)
+    due_at: Mapped[datetime | None] = col(index=True)
+    __table_args__ = (
+        Unique("event_id", "repository_id"),
+        FK(
+            ["repository_id", "branch_id"],
+            ["repository_branches.repository_id", "repository_branches.id"],
+        ),
+    )

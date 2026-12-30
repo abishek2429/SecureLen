@@ -1,6 +1,8 @@
 # SecureLen
 
-An academic project exploring continuous security assessment as code changes. Phase 3 includes a React landing page, authenticated FastAPI project management and an internal Celery diagnostic. See [API design](docs/API_DESIGN.md).
+SecureLen studies whether dependency-aware reassessment can reduce work while preserving security coverage. The [API](docs/API_DESIGN.md) supports accounts, projects, optional GitHub App connections and queued Git snapshots. The UI is a landing page. Signed GitHub pushes can trigger synchronization. Assessments are pending.
+
+Start with [current status and next prompt](docs/PROJECT_STATE.md). See the [implementation audit](docs/IMPLEMENTATION_AUDIT.md), [reuse decisions](docs/OPEN_SOURCE_STRATEGY.md), [component register](docs/THIRD_PARTY_COMPONENTS.md), [scanner design](docs/SCANNER_ARCHITECTURE.md) and [roadmap](docs/DEVELOPMENT_ROADMAP.md).
 
 ## Local setup
 
@@ -60,9 +62,9 @@ Format with `uv run ruff format` in backend and `npm run format` in frontend.
 
 Read the [scope](docs/PROJECT_SCOPE.md), [architecture](docs/ARCHITECTURE.md), [security model](docs/SECURITY_MODEL.md) and [roadmap](docs/DEVELOPMENT_ROADMAP.md).
 
-## Original research vision
+## Proposed academic title
 
-AN AUTONOMOUS MULTI-AGENT PURPLE TEAMING AND SELF-HEALING CYBER DEFENSE FRAMEWORK
+SecureLen — A Change-Aware Continuous Cybersecurity Assessment Framework Using Dependency-Aware Incremental Red and Blue Team Analysis
 
 ## Phase 3 API and worker
 
@@ -87,4 +89,12 @@ Check [readiness](http://localhost:8000/api/v1/health/ready) and [interactive AP
 
 ## Phase 4 GitHub App
 
-[Register and configure the optional GitHub App](docs/GITHUB_INTEGRATION.md) to discover repositories, verify access and configure monitored branches. Upgrade the database even when GitHub is disabled. The metadata integration does not clone, scan or receive webhooks.
+[Register and configure the optional GitHub App](docs/GITHUB_INTEGRATION.md) to discover repositories, verify access and configure monitored branches. Upgrade the database even when GitHub is disabled. Push delivery is optional.
+
+## Phase 5 repository synchronization
+
+Read [repository synchronization](docs/REPOSITORY_SYNC.md) before connecting a real repository. Connections now queue an initial retrieval. Configure the separate private storage volume and run the repositories worker in addition to the API. This worker retrieves authorized source and prepares commit snapshots only. No security assessment runs.
+
+## Phase 6 GitHub push delivery
+
+See [push webhook setup](docs/GITHUB_INTEGRATION.md#push-webhooks) for the secret, HTTPS endpoint, two worker queues, Celery Beat and recovery steps. Keep delivery disabled until configuration is complete.

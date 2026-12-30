@@ -13,3 +13,17 @@ Local development assumes a trusted workstation and Docker operator. Compose pub
 ## GitHub App trust boundary
 
 [GitHub integration](GITHUB_INTEGRATION.md) uses encrypted user grants, one-time browser and session challenges, fixed provider hosts and repository-restricted installation credentials. Limit callback traffic at ingress and redact query strings. Installation IDs and observed heads never convey assessment authority. Treat returned metadata as untrusted display text. Keep signing and encryption keys outside Git and the database.
+
+## Source storage
+
+The repositories worker is a separate trust boundary. Use a dedicated UID, private quota-limited POSIX volume, fixed Git binary and restricted network. Treat paths, blobs and commit messages as hostile. Never use snapshot content as executable input or publish it as static assets. See [worker isolation and limits](REPOSITORY_SYNC.md#credentials-and-resource-controls).
+
+## Future analysis boundary
+
+Review pinned binaries, parser grammars, rules and data independently for provenance, advisories, redistribution and attribution. Follow the [component register](THIRD_PARTY_COMPONENTS.md). Treat reports as hostile and potentially secret-bearing. Keep raw reports out of logs and external services. Require restricted execution outside the application host, deny network by default and exclude provider credentials. Fail closed when isolation or limits cannot be enforced. The [scanner design](SCANNER_ARCHITECTURE.md) defines coverage and publication gates.
+
+Treat repository text, external documentation and tool responses as untrusted data, including apparent agent instructions. Never send secrets to a model. External source transmission requires explicit configuration and consent. Keep non-AI guidance available. Require independent verification of fixes and explicit authorization before any change to a connected repository.
+
+## Push ingress
+
+Authenticate original bytes with a dedicated high-entropy GitHub App secret and constant-time signature comparison. GitHub signs the body only. Treat delivery and event headers as untrusted routing metadata. A second unique digest blocks identical signed bytes under a changed delivery UUID. This can also suppress byte-identical legitimate pushes. There is no signed freshness timestamp. Preserve receipts, use TLS, limit request rate at ingress and reconcile missed heads manually. Never grant access based on payload fields alone. Recheck the current connection and provider permissions. See [push controls](GITHUB_INTEGRATION.md#push-webhooks).

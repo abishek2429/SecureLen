@@ -113,8 +113,13 @@ class SecurityMiddleware:
                 ):
                     return await error(request, 400)(scope, receive, output)
                 body = bytearray()
+                limit = (
+                    2 * 1024**2
+                    if scope["path"] == "/api/v1/integrations/github/webhook"
+                    else LIMIT
+                )
                 async for chunk in request.stream():
-                    if len(body) + len(chunk) > LIMIT:
+                    if len(body) + len(chunk) > limit:
                         return await error(request, 413)(scope, receive, output)
                     body.extend(chunk)
                 pending = True

@@ -5,8 +5,10 @@ from starlette.exceptions import HTTPException
 from app import api
 from app.config import Settings, configure_logging
 from app.github import routes as github
+from app.github.webhooks import router as webhooks
 from app.schemas import Error
 from app.security import ERRORS, EXCEPTIONS, SecurityMiddleware, handle
+from app.sync.routes import router as synchronization
 
 
 def create_app():
@@ -43,6 +45,8 @@ def create_app():
         api.health,
         github.integration,
         github.repositories,
+        webhooks,
+        synchronization,
     ):
         app.include_router(
             router,

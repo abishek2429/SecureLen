@@ -1,16 +1,20 @@
 # Architecture
 
-Phase 1 runs two independent processes. React renders a static landing page. FastAPI exposes process liveness. Neither uses the optional local data services.
+React renders a landing page. FastAPI manages accounts, projects and GitHub connections. PostgreSQL holds durable state. Redis and Celery support diagnostics and authorized Git synchronization. [GitHub push dispatch](GITHUB_INTEGRATION.md#push-webhooks) uses a PostgreSQL outbox and Celery Beat. Assessment workflows remain planned. See the [audit](IMPLEMENTATION_AUDIT.md).
+
+Use the [component decisions](OPEN_SOURCE_STRATEGY.md) and [adapter contracts](SCANNER_ARCHITECTURE.md). SecureLen selects scope, tracks evidence and coordinates publication. External tools supply analysis. Start with file import edges and reverse dependents across old and new snapshots. Import graphs alone cannot establish data flow.
 
 ## Planned boundaries
 
 Keep one Python application and dependency graph so API and Celery workers can share versioned contracts. Long-running work belongs on workers with Redis as broker. Phase 2 provides the [schema](DATABASE_DESIGN.md) for PostgreSQL to hold authoritative state through SQLAlchemy and Alembic. Workers coordinate isolated execution outside the API trust boundary.
 
-The following names reserve future packages under backend/app. Create each with its first implementation. Exchange immutable revision identifiers and typed records across modules. Only composition code selects concrete adapters.
+These are logical responsibilities within a modular monolith. Reuse existing backend/app modules. Add packages only with working implementations. Exchange immutable revision identifiers and typed records across modules. Only composition code selects concrete adapters.
 
 | Package | Owner and contract |
 | --- | --- |
-| repositories | Repository Integration translates authorized GitHub and Git operations into immutable snapshots and revision events. |
+| accounts, security and projects | Authenticate principals, scope active project access and preserve attribution. |
+| github and sync | Verify grants, manage connections and translate authorized Git operations into immutable snapshots. |
+| github/webhooks and github/dispatch | Authenticate delivery, deduplicate and route exact revisions to authorized synchronization jobs. |
 | baseline | Baseline Analysis owns complete revision manifests, coverage and atomic publication. |
 | parsing | Code Parsing converts source into symbols, references and diagnostics via Python AST or Tree-sitter. |
 | graph | Dependency Graph resolves those references into versioned file and function edges using NetworkX. |
@@ -19,22 +23,27 @@ The following names reserve future packages under backend/app. Create each with 
 | orchestration | Incremental Scan Orchestrator selects full or targeted jobs, coordinates retries and records scope and timing. |
 | red_team | Red Team owns the future authorization gate for isolated validation and evidence provenance. |
 | blue_team | Blue Team reviews evidence, prioritizes remediation and tracks verification status. |
-| intelligence | Security Intelligence supplies optional advisory summaries from minimized context. |
+| intelligence and verification | Optional provider-independent structured remediation uses minimized evidence. Separate retests verify fixes without requiring a model. |
+| tests and benchmarks | Reproduce histories and evaluate actual coverage using the [comparison protocol](PROJECT_SCOPE.md#comparison-protocol). |
 | reporting | Reporting and Notification renders approved records and delivers updates to permitted recipients. |
 | api and frontend | API and Dashboard accept requests and display persisted state. Routes delegate decisions to application services. |
 
 The protocols in app/ports.py separate tools and AI providers. Future Semgrep, Gitleaks, OSV-Scanner and ZAP adapters must enforce job scope, normalize evidence and distinguish failed execution from empty results. The [Phase 3 API and worker](API_DESIGN.md) support project management and diagnostics. Assessment adapters remain unimplemented.
 
-## First connection
+## Branch state contract
+
+Keep the latest observed GitHub head, synchronized revision, last attempted target, last successful analysis and trusted baseline distinct. Assessment history belongs to scans. Trust requires sufficient compatible coverage and a successful conditional publication. When A is trusted, B fails and C is incomplete, assess D against A. If the base cannot be recovered, record why a full run is required. If the target is unavailable, stop. Never substitute another revision.
+
+## First connection (target workflow)
 
 1. Verify access and pin the selected branch head to an immutable commit.
-2. Inventory the entire snapshot. Record exclusions, parse supported files and build the dependency graph.
+2. Inventory languages, frameworks and dependencies. Record exclusions. Prompt 08 tracks scanner coverage only. From 09, parse supported files and build the dependency graph, including backfill for earlier baselines.
 3. Schedule all applicable assessment jobs under an explicit policy. Store evidence, coverage, tool and rule versions and elapsed time.
 4. Publish the graph, revision and finding state together only after required work succeeds. Preserve incomplete attempts separately.
 
 ## Subsequent pushes
 
-1. Authenticate and deduplicate delivery. Compare the last successful baseline for that repository and branch with the pinned new head, accounting for missed pushes.
+1. Authenticate and deduplicate delivery. Recheck each monitored connection and synchronize the exact target. Compare the last successful baseline for that repository and branch with the pinned new head, accounting for missed pushes.
 2. Diff both trees. Use old edges to locate consumers of removed symbols. Reparse changed units and update edges. Follow reverse dependencies transitively across both graph versions, including cycles only once.
 3. Combine changed units and affected consumers. Fall back to complete assessment for missing or incompatible baselines, uncertain ancestry, unresolved dependencies, global policy or build changes, or broad impact. Record why. Tools requiring global context retain full scope.
 4. Reconcile evidence only within successfully covered scope. Preserve prior observations elsewhere with their original revision. Require verification before closing findings. Publish by conditional update against the expected baseline so stale jobs cannot overwrite newer state.
@@ -43,3 +52,4 @@ The protocols in app/ports.py separate tools and AI providers. Future Semgrep, G
 
 Branch policy, graph storage scaling, dynamic import handling, impact thresholds, finding identity across moves, evidence retention and isolation technology require evaluation. Compare targeted and complete runs on identical authorized revisions with matching tool versions before trusting scope reductions. Measure coverage disagreements alongside runtime.
 Phase 4 separates [GitHub integration](GITHUB_INTEGRATION.md) into HTTP routes, provider transport, configuration, credential management and owner-scoped connection services. Only provider metadata crosses this boundary.
+Phase 5 adds an asynchronous repository queue and [private bare caches and snapshots](REPOSITORY_SYNC.md). The API never invokes Git. Only observed and synchronized branch state can advance during intake.

@@ -102,7 +102,7 @@ def fake(config, monkeypatch):
             "updated_at": "2026-01-01T00:00:00Z",
             "permissions": {"admin": f.admin},
         }
-        head = {"name": "main", "commit": {"sha": "a" * 40}}
+        head = {"name": "main", "commit": {"sha": getattr(f, "sha", "a" * 40)}}
         if path == "/login/oauth/access_token":
             fields = json.loads(req.content)
             if "refresh_token" in fields:
