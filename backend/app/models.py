@@ -56,6 +56,14 @@ class Project(Record):
 
 
 class Repository(Record):
+    github_identity_id: Mapped[UUID | None] = col(ForeignKey("github_identities.id"))
+    installation_id: Mapped[int | None] = col(BigInteger)
+    github_owner_id: Mapped[int | None] = col(BigInteger)
+    github_metadata: Mapped[dict | None] = col(JSONB)
+    connected_at: Mapped[datetime | None]
+    verified_at: Mapped[datetime | None]
+    disconnected_at: Mapped[datetime | None]
+    awaiting_initial_assessment: Mapped[bool] = col(server_default="false")
     __tablename__ = "repositories"
     project_id: Mapped[UUID] = col(ForeignKey("projects.id"), index=True)
     project: Mapped[Project] = relationship()
@@ -67,7 +75,7 @@ class Repository(Record):
     branches: Mapped[list["RepositoryBranch"]] = relationship(
         back_populates="repository", passive_deletes="all"
     )
-    __table_args__ = (Unique("provider", "github_repository_id"),)
+    __table_args__ = (Unique("project_id", "provider", "github_repository_id"),)
 
 
 class Commit(Record):
@@ -100,6 +108,9 @@ class CommitParent(Base):
 
 
 class RepositoryBranch(Record):
+    monitoring: Mapped[bool] = col(server_default="false")
+    observed_sha: Mapped[str | None]
+    missing: Mapped[bool] = col(server_default="false")
     __tablename__ = "repository_branches"
     repository_id: Mapped[UUID] = col(ForeignKey("repositories.id"))
     repository: Mapped[Repository] = relationship(back_populates="branches")
@@ -339,3 +350,10 @@ class AuthSession(Record):
     access_until: Mapped[datetime]
     expires_at: Mapped[datetime] = col(index=True)
     revoked_at: Mapped[datetime | None]
+
+
+class GitHubIdentity(Record):
+    __tablename__ = "github_identities"
+    user_id: Mapped[UUID] = col(ForeignKey("users.id"), unique=True)
+    github_id: Mapped[int] = col(BigInteger, unique=True)
+    credentials: Mapped[bytes]

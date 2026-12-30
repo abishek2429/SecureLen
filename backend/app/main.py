@@ -4,6 +4,7 @@ from starlette.exceptions import HTTPException
 
 from app import api
 from app.config import Settings, configure_logging
+from app.github import routes as github
 from app.schemas import Error
 from app.security import ERRORS, EXCEPTIONS, SecurityMiddleware, handle
 
@@ -34,7 +35,15 @@ def create_app():
     app.add_middleware(SecurityMiddleware, settings=cfg)
     for kind in [HTTPException, *EXCEPTIONS]:
         app.add_exception_handler(kind, handle)
-    for router in (api.auth, api.users, api.resources, api.health):
+    app.add_exception_handler(github.Failure, github.github_error)
+    for router in (
+        api.auth,
+        api.users,
+        api.resources,
+        api.health,
+        github.integration,
+        github.repositories,
+    ):
         app.include_router(
             router,
             prefix="/api/v1",

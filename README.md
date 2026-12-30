@@ -84,3 +84,7 @@ For full functionality leave both Compose services running after migration. In s
 ```
 
 Check [readiness](http://localhost:8000/api/v1/health/ready) and [interactive API docs](http://localhost:8000/docs). Send X-SecureLen with value 1 for all auth calls. Set REDIS_PASSWORD to the same value used by Compose. REDIS_HOST and REDIS_PORT default to 127.0.0.1 and 6379. For cookie, host, rate and timeout settings consult [API design](docs/API_DESIGN.md). Stop processes before running docker compose down.
+
+## Phase 4 GitHub App
+
+[Register and configure the optional GitHub App](docs/GITHUB_INTEGRATION.md) to discover repositories, verify access and configure monitored branches. Upgrade the database even when GitHub is disabled. The metadata integration does not clone, scan or receive webhooks.

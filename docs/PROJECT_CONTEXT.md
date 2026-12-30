@@ -6,3 +6,4 @@
 - Decision. Use Git and ripgrep for navigation. Follow README checks for backend (uv) and frontend (npm). No application phase is authorized by setup alone.
 - Phase 2 adds SQLAlchemy persistence, Alembic and isolated PostgreSQL tests. See DATABASE_DESIGN.md. No workflow services or new routes are active.
 - Phase 3 implements /api/v1 auth, profiles, owner-scoped projects, readiness and diagnostic Celery delivery. See API_DESIGN.md. Repository intake and assessment remain out of scope.
+- Phase 4 adds optional GitHub App identity, repository metadata and monitoring configuration. GITHUB_INTEGRATION.md documents setup. No synchronization, webhooks or scans.

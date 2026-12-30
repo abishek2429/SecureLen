@@ -30,7 +30,7 @@ erDiagram
 
 ## Ownership and history
 
-Users own named projects. Each repository belongs to one project and has a unique provider and external ID pair. Branch names are unique per repository. A branch tracks its latest observed commit independently of its trusted baseline scan. Commits are shared across branches, keyed by repository and SHA. Ordered commit parents form the only extra table, preserving first-parent order and arbitrary merges. Importers must reject longer ancestry cycles.
+Users own named projects. Each repository belongs to one project and has a unique provider and external ID pair within that project. Branch names are unique per repository. A branch tracks its latest observed commit independently of its trusted baseline scan. Commits are shared across branches, keyed by repository and SHA. Ordered commit parents form the only extra table, preserving first-parent order and arbitrary merges. Importers must reject longer ancestry cycles.
 
 ## Snapshot and scope
 
@@ -77,3 +77,9 @@ The tests create a separate temporary PostgreSQL 17 container on a random loopba
 ## Phase 3 migration
 
 Revision 96db12ab3100 adds a unique lower(email) index, nullable Argon2id password hashes for compatibility with existing users, project description and archival time, and auth_sessions linked to users. Review legacy case-insensitive collisions before upgrade. Conflicts abort migration without merging identities. Legacy accounts without a hash cannot log in. Session rows contain unique credential digests, access and absolute expiry and optional revocation time. A downgrade removes credentials, sessions and archive markers and can make archived records visible again. Use disposable databases for rollback testing. See [API design](API_DESIGN.md).
+
+## Phase 4 migration
+
+Revision b341afe61d25 adds github_identities with unique user and GitHub IDs and encrypted grant bytes. Repositories reference that identity and store installation ID, owner ID, whitelisted metadata, lifecycle timestamps and assessment readiness. Installation membership is checked live rather than copied to a grant table. Unique (project_id, provider, github_repository_id) allows independently authorized projects to retain separate histories for the same upstream repository. Review duplicate external IDs and incompatible connection states before any downgrade. PostgreSQL rejects a lossy rollback.
+
+Branch observed_sha is the provider observation. latest_commit_id remains reserved for a locally synchronized revision. The last successful assessment and trusted baseline are derived from completed scan history and baseline_scan_id respectively. Monitoring and missing flags are branch-specific. No commit row, scan or baseline is synthesized at connection. See [integration lifecycle](GITHUB_INTEGRATION.md).

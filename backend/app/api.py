@@ -33,9 +33,13 @@ cookie = APIKeyCookie(name="securelen_refresh", auto_error=False)
 
 
 def principal(
-    db: DB, auth: Annotated[HTTPAuthorizationCredentials | None, Security(bearer)]
+    request: Request,
+    db: DB,
+    auth: Annotated[HTTPAuthorizationCredentials | None, Security(bearer)],
 ):
-    return accounts.current_user(db, auth.credentials if auth else "")
+    user = accounts.current_user(db, auth.credentials if auth else "")
+    request.state.github_actor = user.id
+    return user
 
 
 Actor = Annotated[User, Depends(principal)]

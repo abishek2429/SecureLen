@@ -107,3 +107,18 @@ def services(database):
             store().close()
             store.cache_clear()
             docker("stop", cid)
+
+
+import httpx
+
+from app.main import create_app
+
+
+@pytest.fixture
+async def client(services):
+    async with httpx.AsyncClient(
+        transport=httpx.ASGITransport(app=create_app()),
+        base_url="http://localhost",
+        headers={"X-SecureLen": "1"},
+    ) as client:
+        yield client

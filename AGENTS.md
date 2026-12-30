@@ -25,3 +25,7 @@ Use the existing Dev branch. Follow docs/DATABASE_DESIGN.md. Keep SQLAlchemy map
 ## HTTP and workers
 
 Keep versioned routes thin, whitelist input and output fields, and derive ownership from the active principal. Reuse the active-project scope for descendant lookups. Preserve opaque token rotation, CSRF checks, safe errors and sanitized logs. Never serialize credentials or sensitive task arguments. Use explicit JSON task names and queues with bounded retries. Test access isolation and worker delivery on disposable services. See docs/API_DESIGN.md.
+
+## GitHub integration
+
+Keep GitHub calls in the fixed-origin adapter. Never trust callback IDs or repository names as authority. Check current user, active project, installation membership, immutable owner and repository IDs, and assessment authority. Keep provider credentials and callback queries out of logs, responses and task arguments. Only observed heads change on connection. Preserve historical baselines. Use mock transports for GitHub tests unless an authorized live test App and repository are explicitly provided.

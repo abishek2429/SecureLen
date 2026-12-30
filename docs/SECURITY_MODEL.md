@@ -9,3 +9,7 @@ Local development assumes a trusted workstation and Docker operator. Compose pub
 - Separate orchestration from disposable execution environments. Docker alone cannot contain malicious workloads reliably. Select a hardened sandbox or VM boundary with resource limits, denied default egress, no host mounts or Docker socket, no ambient credentials and per-job cleanup.
 - Dynamic testing requires documented authorization, explicit target and time limits, enforced network restrictions including redirects, and isolated execution. Deny uncertain scope.
 - Separate tenant data, redact secrets before logging or reporting, and keep raw source away from external AI unless explicitly authorized. Model output cannot grant access or establish findings. Audit evidence access and define deletion rules before storing sensitive material.
+
+## GitHub App trust boundary
+
+[GitHub integration](GITHUB_INTEGRATION.md) uses encrypted user grants, one-time browser and session challenges, fixed provider hosts and repository-restricted installation credentials. Limit callback traffic at ingress and redact query strings. Installation IDs and observed heads never convey assessment authority. Treat returned metadata as untrusted display text. Keep signing and encryption keys outside Git and the database.

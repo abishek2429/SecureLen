@@ -326,3 +326,26 @@ def test_upgrade_preserves_existing_records(database):
         assert (
             db.scalar(select(m.Project).where(m.Project.name == "Legacy")) is not None
         )
+
+
+def test_github_migration_retains_scans_and_disconnect(database, db, history):
+    from app.github.service import disconnect
+
+    branch, commits = history
+    project = branch.repository.project
+    project.owner.email = "migration-owner@example.invalid"
+    project_id = project.id
+    repo_id = branch.repository_id
+    prior = scan(db, branch, commits[0])
+    branch.baseline_scan_id = prior.id
+    scan_id = prior.id
+    branch_id = branch.id
+    db.commit()
+    db.close()
+    command.downgrade(database, "96db12ab3100")
+    command.upgrade(database, "head")
+    owner = db.get(m.Project, project_id).owner
+    disconnect(db, owner, repo_id, "migration-test")
+    db.expire_all()
+    assert db.get(m.RepositoryBranch, branch_id).baseline_scan_id == scan_id
+    assert db.get(m.Scan, scan_id).repository_id == repo_id

@@ -54,6 +54,9 @@ class Settings(BaseSettings):
 def configure_logging(settings: Settings) -> None:
     # The structured route logger replaces raw request-target access logs.
     logging.getLogger("uvicorn.access").disabled = True
+    # Outbound library logs include private GitHub repository paths.
+    for name in ("httpx", "httpcore"):
+        logging.getLogger(name).setLevel(logging.WARNING)
     logging.basicConfig(
         level=settings.log_level,
         format="%(asctime)s %(levelname)s %(name)s %(message)s",
