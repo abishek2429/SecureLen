@@ -1,6 +1,8 @@
 # SecureLen
 
-An academic project exploring continuous security assessment as code changes. Phase 3 includes a React landing page, authenticated FastAPI project management and an internal Celery diagnostic. See [API design](docs/API_DESIGN.md).
+SecureLen studies whether dependency-aware reassessment can reduce work while preserving security coverage. The [API](docs/API_DESIGN.md) supports accounts, projects, optional GitHub App connections and queued Git snapshots. The UI is a landing page. Push processing and assessments are pending.
+
+See the [implementation audit](docs/IMPLEMENTATION_AUDIT.md), [reuse decisions](docs/OPEN_SOURCE_STRATEGY.md), [component register](docs/THIRD_PARTY_COMPONENTS.md), [scanner design](docs/SCANNER_ARCHITECTURE.md) and [roadmap](docs/DEVELOPMENT_ROADMAP.md).
 
 ## Local setup
 

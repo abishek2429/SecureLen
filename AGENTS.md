@@ -1,6 +1,6 @@
 # SecureLen development
 
-Phase 1 is a foundation for change-aware academic security assessment. Read README.md and relevant docs/ before edits. Follow only the explicitly requested phase. Preserve existing work and the license.
+SecureLen supports research into change-aware academic security assessment. Read README.md and relevant docs/ before edits. Follow only the explicitly requested phase. Preserve existing work and the license.
 
 - Keep FastAPI routes thin and React components presentational. Put business decisions in application modules and provider implementations behind typed ports. Follow the package ownership table in docs/ARCHITECTURE.md.
 - Keep service credentials server-side and out of logs, fixtures and version control. Update .env.example with placeholders only. Treat repository content as hostile. Never run submitted code on the host. Require authorization and isolated environments for dynamic work.
@@ -33,3 +33,9 @@ Keep GitHub calls in the fixed-origin adapter. Never trust callback IDs or repos
 ## Repository synchronization
 
 Use only the restricted Git adapter and verified GitHub metadata. Never check out or execute submitted content. Keep repository storage outside the checkout and credentials out of Git arguments, cache and messages. Publish jobs after commit, verify active grants again in workers, fence writes with leases and branch versions, and hold a shared reader lease for snapshot use. Synchronization must never advance security baselines. Test with synthetic Git fixtures and disposable services.
+
+## Open-source-first development
+
+Before substantial development, apply securelen-oss-research and consult docs/OPEN_SOURCE_STRATEGY.md. Reuse working modules, maintained libraries and supported interfaces. Justify custom engines, new dependencies and separate services against simpler alternatives. Pin approved versions in locks or by digest. Track provenance, license obligations and attribution for software, rules and data in docs/THIRD_PARTY_COMPONENTS.md.
+
+Select securelen-scanner-integration for tool boundaries, securelen-code-intelligence for graph inputs, securelen-incremental-analysis for coverage decisions, securelen-security-review for platform controls and securelen-testing for project verification. Preserve per-tool scope and exclusions. Widen uncertain scope, retain unassessed findings and never advance a trusted branch baseline on partial, failed or stale work.

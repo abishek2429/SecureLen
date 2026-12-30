@@ -17,3 +17,7 @@ Local development assumes a trusted workstation and Docker operator. Compose pub
 ## Source storage
 
 The repositories worker is a separate trust boundary. Use a dedicated UID, private quota-limited POSIX volume, fixed Git binary and restricted network. Treat paths, blobs and commit messages as hostile. Never use snapshot content as executable input or publish it as static assets. See [worker isolation and limits](REPOSITORY_SYNC.md#credentials-and-resource-controls).
+
+## Future analysis boundary
+
+Review pinned binaries, parser grammars, rules and data independently for provenance, advisories, redistribution and attribution. Follow the [component register](THIRD_PARTY_COMPONENTS.md). Treat reports as hostile and potentially secret-bearing. Keep raw reports out of logs and external services. Require restricted execution outside the application host, deny network by default and exclude provider credentials. Fail closed when isolation or limits cannot be enforced. The [scanner design](SCANNER_ARCHITECTURE.md) defines coverage and publication gates.

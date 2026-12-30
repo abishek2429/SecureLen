@@ -1,0 +1,79 @@
+# Third-party components and attribution register
+
+Reviewed 2026-12-30 for Prompt 06A. SecureLen retains its existing Apache-2.0 LICENSE. This is an engineering inventory, not redistribution clearance. See [selection rationale](OPEN_SOURCE_STRATEGY.md) and [existing locks](../backend/uv.lock).
+
+## Candidates, none newly installed
+
+Links lead to official repositories, stable release records, default-branch license files and repository advisories. Last push is the repository timestamp, not a guarantee of maintenance. Release assets count those carrying digest metadata out of all uploaded assets. No artifact was downloaded or authenticated. Recheck license text at the exact tag, resolve immutable hashes and verify signatures or attestations before use. GitHub advisory counts are the first public page only (30 maximum). Zero is not a clean security assessment. Examples link to affected-version details and are not claims that the latest release is affected.
+
+| Component | Last push | Release and date | Digests | License and notice group | Advisory page |
+|---|---|---|---|---|---|
+| [semgrep/semgrep](https://github.com/semgrep/semgrep) · CE CLI | 2026-12-30 | [v1.190.0](https://github.com/semgrep/semgrep/releases/tag/v1.190.0) 2026-12-17 | 0/0 | [LGPL-2.1](https://github.com/semgrep/semgrep/blob/develop/LICENSE) | [0](https://github.com/semgrep/semgrep/security/advisories) |
+| [gitleaks/gitleaks](https://github.com/gitleaks/gitleaks) · CLI | 2026-12-09 | [v8.30.1](https://github.com/gitleaks/gitleaks/releases/tag/v8.30.1) 2026-03-21 | 11/11 | [MIT](https://github.com/gitleaks/gitleaks/blob/master/LICENSE) | [0](https://github.com/gitleaks/gitleaks/security/advisories) |
+| [google/osv-scanner](https://github.com/google/osv-scanner) · CLI | 2026-12-30 | [v2.8.1](https://github.com/google/osv-scanner/releases/tag/v2.8.1) 2026-12-22 | 8/8 | [Apache-2.0](https://github.com/google/osv-scanner/blob/main/LICENSE) | [0](https://github.com/google/osv-scanner/security/advisories) |
+| [PyCQA/bandit](https://github.com/PyCQA/bandit) · Python CLI | 2026-12-13 | [1.9.4](https://github.com/PyCQA/bandit/releases/tag/1.9.4) 2026-02-25 | 0/0 | [Apache-2.0](https://github.com/PyCQA/bandit/blob/main/LICENSE) | [0](https://github.com/PyCQA/bandit/security/advisories) |
+| [aquasecurity/trivy](https://github.com/aquasecurity/trivy) · CLI | 2026-12-30 | [v0.77.0](https://github.com/aquasecurity/trivy/releases/tag/v0.77.0) 2026-12-01 | 47/47 | [Apache-2.0](https://github.com/aquasecurity/trivy/blob/main/LICENSE) | [5](https://github.com/aquasecurity/trivy/security/advisories) |
+| [tree-sitter/tree-sitter](https://github.com/tree-sitter/tree-sitter) · native parser | 2026-12-30 | [v0.27.3](https://github.com/tree-sitter/tree-sitter/releases/tag/v0.27.3) 2026-12-14 | 21/21 | [MIT](https://github.com/tree-sitter/tree-sitter/blob/master/LICENSE) | [0](https://github.com/tree-sitter/tree-sitter/security/advisories) |
+| [tree-sitter/py-tree-sitter](https://github.com/tree-sitter/py-tree-sitter) · Python binding | 2026-12-20 | [v0.27.0](https://github.com/tree-sitter/py-tree-sitter/releases/tag/v0.27.0) 2026-11-23 | 0/0 | [MIT](https://github.com/tree-sitter/py-tree-sitter/blob/master/LICENSE) | [0](https://github.com/tree-sitter/py-tree-sitter/security/advisories) |
+| [xberg-io/tree-sitter-language-pack](https://github.com/xberg-io/tree-sitter-language-pack) · native bundle | 2026-12-30 | [v2.3.0](https://github.com/xberg-io/tree-sitter-language-pack/releases/tag/v2.3.0) 2026-12-27 | 98/98 | [MIT](https://github.com/xberg-io/tree-sitter-language-pack/blob/main/LICENSE) | [1](https://github.com/xberg-io/tree-sitter-language-pack/security/advisories) |
+| [python-grimp/grimp](https://github.com/python-grimp/grimp) · Python API | 2026-12-30 | [3.21 (PyPI)](https://pypi.org/project/grimp/3.21/) | 0/0 | [BSD-2-Clause](https://github.com/python-grimp/grimp/blob/main/LICENSE) | [0](https://github.com/python-grimp/grimp/security/advisories) |
+| [sverweij/dependency-cruiser](https://github.com/sverweij/dependency-cruiser) · Node CLI | 2026-12-30 | [v18.9.1](https://github.com/sverweij/dependency-cruiser/releases/tag/v18.9.1) 2026-12-08 | 0/0 | [MIT](https://github.com/sverweij/dependency-cruiser/blob/main/LICENSE) | [0](https://github.com/sverweij/dependency-cruiser/security/advisories) |
+| [networkx/networkx](https://github.com/networkx/networkx) · Python API | 2026-12-30 | [networkx-3.7](https://github.com/networkx/networkx/releases/tag/networkx-3.7) 2026-09-21 | 0/0 | [BSD-3-Clause](https://github.com/networkx/networkx/blob/main/LICENSE.txt) | [0](https://github.com/networkx/networkx/security/advisories) |
+| [BaaRai/ARTEX](https://github.com/BaaRai/ARTEX) · reference | 2026-12-30 | [v0.7.2](https://github.com/BaaRai/ARTEX/releases/tag/v0.7.2) 2026-12-14 | 7/7 | [AGPL-3.0](https://github.com/BaaRai/ARTEX/blob/main/LICENSE) | [30+](https://github.com/BaaRai/ARTEX/security/advisories) |
+| [DefectDojo/django-DefectDojo](https://github.com/DefectDojo/django-DefectDojo) · REST export | 2026-12-30 | [3.6.300](https://github.com/DefectDojo/django-DefectDojo/releases/tag/3.6.300) 2026-12-28 | 5/5 | [BSD-3-Clause](https://github.com/DefectDojo/django-DefectDojo/blob/master/LICENSE.md) | [30+](https://github.com/DefectDojo/django-DefectDojo/security/advisories) |
+| [zaproxy/zaproxy](https://github.com/zaproxy/zaproxy) · lab API | 2026-12-29 | [v2.17.1](https://github.com/zaproxy/zaproxy/releases/tag/v2.17.1) 2026-11-29 | 9/9 | [Apache-2.0](https://github.com/zaproxy/zaproxy/blob/main/LICENSE) | [0](https://github.com/zaproxy/zaproxy/security/advisories) |
+| [juice-shop/juice-shop](https://github.com/juice-shop/juice-shop) · lab target | 2026-12-22 | [v20.5.0](https://github.com/juice-shop/juice-shop/releases/tag/v20.5.0) 2026-11-28 | 24/24 | [MIT](https://github.com/juice-shop/juice-shop/blob/master/LICENSE) | [0](https://github.com/juice-shop/juice-shop/security/advisories) |
+| [openai/skills](https://github.com/openai/skills) · reference | 2026-10-28 | No latest GitHub release | 0/0 | [per skill](https://github.com/openai/skills#license) | [0](https://github.com/openai/skills/security/advisories) |
+| [openai/codex-security](https://github.com/openai/codex-security) · SDK reference | 2026-12-30 | [action-v0.17.0](https://github.com/openai/codex-security/releases/tag/action-v0.17.0) 2026-12-23 | 2/2 | [Apache-2.0](https://github.com/openai/codex-security/blob/main/LICENSE) | [0](https://github.com/openai/codex-security/security/advisories) |
+
+aquasecurity/trivy — [GHSA-q3fv-x8vg-qqm4](https://github.com/aquasecurity/trivy/security/advisories/GHSA-q3fv-x8vg-qqm4), [GHSA-69fq-xp46-6x23](https://github.com/aquasecurity/trivy/security/advisories/GHSA-69fq-xp46-6x23)
+
+xberg-io/tree-sitter-language-pack — [GHSA-2r66-mx56-cpj6](https://github.com/xberg-io/tree-sitter-language-pack/security/advisories/GHSA-2r66-mx56-cpj6)
+
+BaaRai/ARTEX — [GHSA-hcmg-76vw-8c4v](https://github.com/BaaRai/ARTEX/security/advisories/GHSA-hcmg-76vw-8c4v), [GHSA-6w8h-v86c-5jrj](https://github.com/BaaRai/ARTEX/security/advisories/GHSA-6w8h-v86c-5jrj)
+
+DefectDojo/django-DefectDojo — [GHSA-9mvf-38ch-rqp3](https://github.com/DefectDojo/django-DefectDojo/security/advisories/GHSA-9mvf-38ch-rqp3), [GHSA-gpvh-hw6p-fx76](https://github.com/DefectDojo/django-DefectDojo/security/advisories/GHSA-gpvh-hw6p-fx76)
+
+Grimp had no latest GitHub release record. The Codex Security tag is for its Action only. NetworkX's file states BSD three-clause even though automated detection returned NOASSERTION. OpenAI Skills is deprecated and requires directory-specific review.
+
+## Installed and declared direct dependencies
+
+Python versions from the synchronized environment and uv.lock, frontend versions from [package-lock.json](../frontend/package-lock.json). Licenses below are package metadata, pending artifact and bundled-notice review. Include transitive, native and optional platform packages in a release SBOM. The lockfiles are the full resolution inventories.
+
+| Package | Version | Declared license | Boundary |
+|---|---|---|---|
+| [fastapi](https://github.com/fastapi/fastapi) | 0.170.5 | MIT | API |
+| [uvicorn](https://github.com/encode/uvicorn) | 0.58.0 | BSD-3-Clause | ASGI |
+| [pydantic-settings](https://github.com/pydantic/pydantic-settings) | 2.16.4 | MIT | settings |
+| [SQLAlchemy](https://github.com/sqlalchemy/sqlalchemy) | 2.0.59 | MIT | ORM |
+| [alembic](https://github.com/sqlalchemy/alembic) | 1.20.1 | MIT | migrations |
+| [psycopg](https://github.com/psycopg/psycopg) | 3.3.11 | LGPL-3.0-only | driver |
+| [argon2-cffi](https://github.com/hynek/argon2-cffi) | 25.1.0 | MIT | hashing |
+| [email-validator](https://github.com/JoshData/python-email-validator) | 2.4.0 | Unlicense | validation |
+| [celery](https://github.com/celery/celery) | 5.7.0 | BSD-3-Clause | tasks |
+| [redis](https://github.com/redis/redis-py) | 8.2.1 | MIT | client |
+| [PyJWT](https://github.com/jpadilla/pyjwt) | 2.15.1 | MIT | signing |
+| [cryptography](https://github.com/pyca/cryptography) | 51.0.1 | Apache-2.0 OR BSD-3-Clause | encryption |
+| [httpx](https://github.com/encode/httpx) | 0.29.0 | BSD-3-Clause | HTTP |
+| [pytest](https://github.com/pytest-dev/pytest) | 9.2.0 | MIT | tests |
+| [ruff](https://github.com/astral-sh/ruff) | 0.17.8 | MIT | lint |
+| [react](https://github.com/facebook/react) | 19.3.1 | MIT | UI |
+| [react-dom](https://github.com/facebook/react) | 19.3.1 | MIT | UI |
+| [@biomejs/biome](https://github.com/biomejs/biome) | 2.6.12 | MIT OR Apache-2.0 | build/test |
+| [@tailwindcss/vite](https://github.com/tailwindlabs/tailwindcss) | 4.3.5 | MIT | build/test |
+| [@types/react](https://github.com/DefinitelyTyped/DefinitelyTyped) | 19.3.4 | MIT | build/test |
+| [@types/react-dom](https://github.com/DefinitelyTyped/DefinitelyTyped) | 19.3.0 | MIT | build/test |
+| [@vitejs/plugin-react](https://github.com/vitejs/vite-plugin-react) | 5.2.0 | MIT | build/test |
+| [tailwindcss](https://github.com/tailwindlabs/tailwindcss) | 4.3.5 | MIT | build/test |
+| [typescript](https://github.com/microsoft/TypeScript) | 5.9.3 | Apache-2.0 | build/test |
+| [vite](https://github.com/vitejs/vite) | 7.3.8 | MIT | build/test |
+| [vitest](https://github.com/vitest-dev/vitest) | 4.1.12 | MIT | build/test |
+
+## Runtime and notices
+
+- [PostgreSQL](https://www.postgresql.org/about/licence/) 17-alpine reported 17.12, database service, PostgreSQL License. Preserve copyright, permission and disclaimers.
+- [Redis](https://redis.io/legal/licenses/) 7-alpine reported 7.4.12, broker, throttling and leases. Redis 7.4 uses RSALv2 or SSPLv1, source-available rather than OSI open source. Review hosting and service restrictions before distribution. The MIT Python client is separate. Compose tags float. Pin reviewed digests before release and assess image base licenses and security updates.
+- [Git](https://github.com/git/git/blob/master/COPYING) 2.56.1 CLI, GPLv2. Preserve notices and meet corresponding-source obligations when shipping binaries. [Python](https://docs.python.org/3/license.html) 3.12 runtime and ast, PSF terms and bundled notices. [Node](https://github.com/nodejs/node/blob/main/LICENSE) 24 build runtime, MIT and bundled terms. [GitHub](https://docs.github.com/en/site-policy/github-terms/github-terms-of-service) is a hosted service governed by terms, not a redistributable dependency.
+- MIT requires retaining copyright and permission notices. BSD requires notices, conditions and disclaimers in source and binary materials. Three-clause also forbids implied endorsement. Apache-2.0 requires the license, relevant attribution and NOTICE where present, plus change notices for modified files. Preserve Unlicense provenance. For OR expressions record the chosen grant.
+- LGPL libraries or programs require the applicable notices and license when conveyed, corresponding library source or a compliant offer as applicable, and respect for replacement, relinking and debugging rights. Check psycopg-binary's native dependencies separately. For AGPL see the [ARTEX decision](OPEN_SOURCE_STRATEGY.md). Do not infer rights from process separation.
+- This register indexes obligations, not the complete copyright texts. Before shipping, archive exact licenses and notices, selected grants, artifact hashes, source offers, advisory disposition and SBOM alongside the distribution. No rules, grammar sets, OSV feeds, lab images, models or AI weights are approved by this inventory.

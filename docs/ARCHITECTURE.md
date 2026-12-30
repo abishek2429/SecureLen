@@ -1,6 +1,8 @@
 # Architecture
 
-Phase 1 runs two independent processes. React renders a static landing page. FastAPI exposes process liveness. Neither uses the optional local data services.
+React renders a landing page. FastAPI manages accounts, projects and GitHub connections. PostgreSQL holds durable state. Redis and Celery support diagnostics and authorized Git synchronization. Webhook processing and the assessment workflows below remain planned. See the [audit](IMPLEMENTATION_AUDIT.md).
+
+Use the [component decisions](OPEN_SOURCE_STRATEGY.md) and [adapter contracts](SCANNER_ARCHITECTURE.md). SecureLen selects scope, tracks evidence and coordinates publication. External tools supply analysis. Start with file import edges and reverse dependents across old and new snapshots. Import graphs alone cannot establish data flow.
 
 ## Planned boundaries
 
