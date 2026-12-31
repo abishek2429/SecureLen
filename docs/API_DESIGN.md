@@ -114,5 +114,16 @@ All endpoints require an active owner bearer session. Foreign, archived and miss
 | POST /api/v1/remediation/findings/{vulnerability_id}/suggest | 201 `PENDING` `AI_ASSISTED` remediation (`auto_applied: false`) requiring `AI_REMEDIATION_ENABLED=true`, matching `policy_digest`, explicit `external_code_consent` for any `snippet`, redaction and grounded `evidence_references`. Default provider returns `503` |
 | POST /api/v1/remediation/findings/{vulnerability_id}/verify | 200 offline scoped retest (`VERIFIED_FIXED`, `STILL_PRESENT`, `INCONCLUSIVE`) with explicit check flags (`ai_used: false`) |
 
+## Dynamic assessment (lab report import)
+
+All endpoints require an active owner bearer session. Live dynamic execution is deferred. Foreign, archived and missing resources return `404`. See [dynamic assessment](DYNAMIC_ASSESSMENT.md).
+
+| Method and path | Response |
+|---|---|
+| POST /api/v1/dynamic/repositories/{repository_id}/imports | 201 sanitized `dynamic_assessments` record (`LAB_REPORT_IMPORT` only). Requires `DYNAMIC_IMPORT_ENABLED=true`, matching `policy_digest`, allowlisted `target_origin`, active window, `redirects_allowed: false` and origin-contained ZAP JSON (`503`/`403`/`409`/`422` fail-closed) |
+| GET /api/v1/dynamic/repositories/{repository_id}/assessments | Paginated owner-scoped list of imported dynamic lab reports |
+| GET /api/v1/dynamic/assessments/{assessment_id} | Single sanitized dynamic assessment record with explicit `limitations` |
+
+
 
 

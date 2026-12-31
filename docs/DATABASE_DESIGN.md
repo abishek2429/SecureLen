@@ -121,4 +121,9 @@ Revision c8f412e9a301 adds `red_team_reviews` with composite foreign keys bindin
 
 Revision d9a73b1c4e20 extends `remediations` with nullable `occurrence_id` (indexed FK to `vulnerability_occurrences`), `scan_id` (FK to `scans`), `commit_id` (FK to `commits`), `owner_id` (FK to `users`), `priority` (checked `P1`–`P4`), `advisory_id` and `updated_at`. Existing remediation records remain valid. API validation enforces allowlisted `source` values and advisory/CWE formats without breaking legacy fixture rows. Downgrade refuses to discard populated occurrence, priority or advisory metadata. See [Blue Team workflow](BLUE_TEAM.md).
 
+## Dynamic assessments
+
+Revision e1b52c7f9d40 adds `dynamic_assessments` with a composite foreign key binding repository and branch, check constraints locking `execution_mode = 'LAB_REPORT_IMPORT'`, `status IN ('IMPORTED','REJECTED')`, 64-hex digests, `alert_count >= 0` and `expires_at > authorized_at`. Raw HTTP evidence and query values are excluded before insertion. Dynamic records never alter `repository_branches.baseline_scan_id` or `source_files`. Downgrade refuses to drop recorded imports. See [dynamic assessment](DYNAMIC_ASSESSMENT.md).
+
+
 

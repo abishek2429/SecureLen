@@ -557,3 +557,40 @@ class RedTeamReview(Record):
             ),
         ),
     )
+
+
+class DynamicAssessment(Record):
+    """Authorized, origin-contained lab report imports. Execution remains deferred."""
+
+    __tablename__ = "dynamic_assessments"
+    repository_id: Mapped[UUID]
+    branch_id: Mapped[UUID]
+    requested_by_id: Mapped[UUID] = col(ForeignKey("users.id"))
+    execution_mode: Mapped[str]
+    status: Mapped[str]
+    authorization_ref: Mapped[str]
+    policy_digest: Mapped[str]
+    target_origin: Mapped[str]
+    authorized_at: Mapped[datetime]
+    expires_at: Mapped[datetime]
+    budgets: Mapped[dict] = col(JSONB)
+    tool_name: Mapped[str]
+    tool_version: Mapped[str]
+    report_digest: Mapped[str]
+    alert_count: Mapped[int]
+    sanitized_alerts: Mapped[list] = col(JSONB)
+    limitations: Mapped[list] = col(JSONB)
+    __table_args__ = (
+        FK(
+            ["repository_id", "branch_id"],
+            ["repository_branches.repository_id", "repository_branches.id"],
+        ),
+        Check("execution_mode = 'LAB_REPORT_IMPORT'", name="mode"),
+        Check("status IN ('IMPORTED','REJECTED')", name="status"),
+        Check("policy_digest ~ '^[0-9a-f]{64}$'", name="policy_digest"),
+        Check("report_digest ~ '^[0-9a-f]{64}$'", name="report_digest"),
+        Check("alert_count >= 0", name="alert_count"),
+        Check("expires_at > authorized_at", name="window"),
+        Index(None, "repository_id", "created_at"),
+        Index(None, "branch_id", "created_at"),
+    )

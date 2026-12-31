@@ -1,8 +1,8 @@
 # SecureLen project state
 
-- **Current** — Prompt 14 implemented. [Remediation guidance, optional AI suggestions and fix verification](REMEDIATION.md) verified locally.
-- **Last completed** — Prompt 14 [remediation guidance, optional AI suggestions and fix verification](REMEDIATION.md).
-- **Outstanding** — Prompts 08 and 11 lack automatic scanner execution on connected repositories. Signed evidence requires an external reviewer and graph preparation remains operator-triggered. No production evidence producer or live GitHub assessment was verified. Prompt 12 uses a single-owner model pending future team RBAC, and broker publishing was mocked in tests. Prompt 13 uses offline advisory ID linking only and a JSON-only one-way DefectDojo export payload. Prompt 14 uses `UnavailableProvider` by default (tests inject a fake `IntelligenceProvider`); no external LLM SDK or endpoint is configured. Prompt 15 is next in sequence and has not started.
+- **Current** — Prompt 15 implemented (authorized lab report import; live execution deferred). [Dynamic assessment](DYNAMIC_ASSESSMENT.md) verified locally.
+- **Last completed** — Prompt 15 [controlled dynamic assessment](DYNAMIC_ASSESSMENT.md).
+- **Outstanding** — Prompts 08 and 11 lack automatic scanner execution on connected repositories. Signed evidence requires an external reviewer and graph preparation remains operator-triggered. No production evidence producer or live GitHub assessment was verified. Prompt 12 uses a single-owner model pending future team RBAC, and broker publishing was mocked in tests. Prompt 13 uses offline advisory ID linking only and a JSON-only one-way DefectDojo export payload. Prompt 14 uses `UnavailableProvider` by default (tests inject a fake `IntelligenceProvider`). Prompt 15 defers live ZAP/Juice Shop execution until an isolated disposable lab is provisioned. Prompt 16 is next in sequence and has not started.
 
 ## Working foundation
 
@@ -18,6 +18,7 @@
 - 12 adds migration c8f412e9a301, opt-in [approval-gated Red Team coordination](RED_TEAM.md), owner-scoped `/api/v1/red-team/reviews` endpoints, and the `securelen.red.review` task on the existing `securelen.red` queue. Only allowlisted static evidence review and NetworkX reverse-import candidate tracing run; dynamic, network, egress and unrestricted agent flags are rejected. No new dependency.
 - 13 adds migration d9a73b1c4e20 extending `remediations` with optional occurrence/scan/commit/owner/priority/advisory linkage, [Blue Team vulnerability management](BLUE_TEAM.md) under `/api/v1/blue-team`, coverage-aware `RESOLVED` gates, `securelen.blue.reconcile` reopen/preserve reconciliation on `securelen.blue`, deterministic priorities, offline OSV advisory ID linking and a read-only one-way DefectDojo JSON export (`close_old_findings: false`). No new dependency or service.
 - 14 adds [offline remediation playbooks, opt-in grounded AI suggestions and scoped offline fix retests](REMEDIATION.md) under `/api/v1/remediation`, reusing `app.ports.IntelligenceProvider`, `Remediation` (`source="AI_ASSISTED"`), `ScanTarget`, and `AuditLog`. No new migration, dependency or automatic patching.
+- 15 adds migration e1b52c7f9d40 (`dynamic_assessments`) and opt-in [authorized ZAP lab report import](DYNAMIC_ASSESSMENT.md) under `/api/v1/dynamic` with canonical origin allowlist, active expiry window, budgets (`redirects_allowed: false`), origin containment and raw evidence redaction. Live dynamic execution is deferred. No new dependency.
 
 ## Decisions and blockers
 
@@ -27,10 +28,9 @@ Live private GitHub and webhook verification requires an authorized App, test re
 
 ## Latest local checks
 
-2026-12-31 for Prompt 14.
+2026-12-31 for Prompt 15.
 
-- Backend — `uv lock --check` resolved 61 packages. `uv run ruff check` and `uv run ruff format --check` passed (82 files).
-- Focused — `SECURELEN_TEST_POSTGRES=1 uv run pytest -q tests/test_intelligence.py tests/test_blue_team.py` passed 7 tests in 12.23s.
-- Regression — `SECURELEN_TEST_POSTGRES=1 uv run pytest -q` passed 166 tests, 6 skipped in 166.10s. The 6 skipped cases are the opt-in CLI lab checks (`SECURELEN_TEST_SCANNER_ARTIFACTS` was not configured on this VM).
+- Backend — `uv lock --check` resolved 61 packages. `uv run ruff format --check` and `uv run ruff check` passed (87 files).
+- Regression — `SECURELEN_TEST_POSTGRES=1 uv run pytest -q` passed 178 tests, 6 skipped in 168.93s (includes migration `e1b52c7f9d40` check/round-trip and all Prompt 15 unit + PostgreSQL tests). The 6 skipped cases are the opt-in CLI lab checks (`SECURELEN_TEST_SCANNER_ARTIFACTS` was not configured on this VM).
 - Frontend — skipped (`node_modules` not installed in this VM and no frontend files changed).
-- AI suggestions used an injected fake `IntelligenceProvider` in tests; the default adapter returns `503` without an approved provider and data policy.
+- Live ZAP/Juice Shop execution was deferred (no isolated disposable lab provisioned).

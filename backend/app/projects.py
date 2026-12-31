@@ -5,6 +5,7 @@ from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
 from app.models import (
+    DynamicAssessment,
     Project,
     RedTeamReview,
     Remediation,
@@ -29,7 +30,7 @@ def owned(user: User, resource=Project):
             .join(Repository, Vulnerability.repository_id == Repository.id)
             .join(Project)
         )
-    elif resource in (Scan, Vulnerability, RedTeamReview):
+    elif resource in (Scan, Vulnerability, RedTeamReview, DynamicAssessment):
         query = query.join(Repository, resource.repository_id == Repository.id).join(
             Project
         )
