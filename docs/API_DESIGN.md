@@ -76,3 +76,64 @@ All endpoints require an active owner bearer session. Inaccessible resources ret
 | GET /api/v1/scans/{scan_id}/findings | Occurrences with path, location, detector group, validation and optional severity. No report text. Check coverage even for empty lists |
 
 Lists use limit 1–100 (default 20) and offset 0–100000 (default 0). GET /api/v1/repositories/{repository_id}/sync/status exposes each branch's baseline_scan_id separately from its observed and synchronized revisions.
+
+## Red Team coordination
+
+All endpoints require an active owner bearer session and `RED_TEAM_ENABLED=true` with a configured 64-hex `RED_TEAM_POLICY_DIGEST` for mutating requests/approvals (otherwise `503`). Foreign, archived and missing resources return `404`. See [Red Team workflow](RED_TEAM.md).
+
+| Method and path | Response |
+|---|---|
+| POST /api/v1/red-team/reviews | 201 pending `PENDING_APPROVAL` review (`EVIDENCE_REVIEW` or `ENTRY_POINT_TRACE`) with bounded scope, policy digest, TTL and justification. Dynamic, network, egress and agent flags must be false |
+| GET /api/v1/red-team/reviews | Paginated owner-scoped list; optional filters `repository_id`, `vulnerability_id`, `status` |
+| GET /api/v1/red-team/reviews/{review_id} | Single review with `verdict`, `confidence`, `proof_strength`, `evidence_digest`, candidate `entry_points` and `trace_limitations` |
+| POST /api/v1/red-team/reviews/{review_id}/approve | 200 `APPROVED` after rechecking policy, scope, expiry and active repository state; publishes opaque UUID to `securelen.red` after commit |
+| POST /api/v1/red-team/reviews/{review_id}/deny | 200 `DENIED` with required `decision_note`; dispatches no task |
+| POST /api/v1/red-team/reviews/{review_id}/cancel | 200 `CANCELLED` for `PENDING_APPROVAL` or `APPROVED` reviews |
+| POST /api/v1/red-team/reviews/{review_id}/decision | 200 recorded verdict (`VERIFIED`, `REJECTED`, `SUSPECTED`, `INCONCLUSIVE`) bound to exact echoed `evidence_digest`. `VERIFIED` requires signed evidence |
+
+## Blue Team vulnerability management
+
+All endpoints require an active owner bearer session. Foreign, archived and missing resources return `404`. See [Blue Team workflow](BLUE_TEAM.md).
+
+| Method and path | Response |
+|---|---|
+| GET /api/v1/blue-team/repositories/{repository_id}/findings | Paginated owner-scoped findings with deterministic `priority`, `priority_reasons`, `advisory`, commit SHAs and counts. Filters: `branch_id`, `status`, `severity`, `scanner` |
+| GET /api/v1/blue-team/findings/{vulnerability_id} | Full finding detail with chronological occurrence timeline across commits, remediations and Red Team review summaries |
+| POST /api/v1/blue-team/findings/{vulnerability_id}/status | Transition lifecycle state with required `rationale`. `RESOLVED` requires a complete, covering, non-limited `verification_scan_id` with zero observations (`409` otherwise) |
+| POST /api/v1/blue-team/findings/{vulnerability_id}/remediations | 201 `PENDING` remediation optionally bound to an exact `occurrence_id` (deriving `scan_id` and `commit_id`), `priority` and validated `advisory_id` |
+| POST /api/v1/blue-team/remediations/{remediation_id}/verify | Verify remediation against a complete covering scan (`VERIFIED` if absent, `FAILED` and reopen if still observed) |
+| GET /api/v1/blue-team/repositories/{repository_id}/export/defectdojo | Read-only one-way JSON export isolated by `branch_id` and `tool` with `close_old_findings: false` (no outbound HTTP) |
+
+## Remediation guidance and fix verification
+
+All endpoints require an active owner bearer session. Foreign, archived and missing resources return `404`. See [remediation and verification](REMEDIATION.md).
+
+| Method and path | Response |
+|---|---|
+| GET /api/v1/remediation/findings/{vulnerability_id}/guidance | 200 offline playbook guidance (`ai_used: false`). Works without AI configuration |
+| POST /api/v1/remediation/findings/{vulnerability_id}/suggest | 201 `PENDING` `AI_ASSISTED` remediation (`auto_applied: false`) requiring `AI_REMEDIATION_ENABLED=true`, matching `policy_digest`, explicit `external_code_consent` for any `snippet`, redaction and grounded `evidence_references`. Default provider returns `503` |
+| POST /api/v1/remediation/findings/{vulnerability_id}/verify | 200 offline scoped retest (`VERIFIED_FIXED`, `STILL_PRESENT`, `INCONCLUSIVE`) with explicit check flags (`ai_used: false`) |
+
+## Dynamic assessment (lab report import)
+
+All endpoints require an active owner bearer session. Live dynamic execution is deferred. Foreign, archived and missing resources return `404`. See [dynamic assessment](DYNAMIC_ASSESSMENT.md).
+
+| Method and path | Response |
+|---|---|
+| POST /api/v1/dynamic/repositories/{repository_id}/imports | 201 sanitized `dynamic_assessments` record (`LAB_REPORT_IMPORT` only). Requires `DYNAMIC_IMPORT_ENABLED=true`, matching `policy_digest`, allowlisted `target_origin`, active window, `redirects_allowed: false` and origin-contained ZAP JSON (`503`/`403`/`409`/`422` fail-closed) |
+| GET /api/v1/dynamic/repositories/{repository_id}/assessments | Paginated owner-scoped list of imported dynamic lab reports |
+| GET /api/v1/dynamic/assessments/{assessment_id} | Single sanitized dynamic assessment record with explicit `limitations` |
+
+## Reporting and dependency graph
+
+All endpoints require an active owner bearer session. Foreign, archived and missing resources return `404`.
+
+| Method and path | Response |
+|---|---|
+| GET /api/v1/reports/repositories/{repository_id}/summary | Tenant-isolated JSON report comparing `full` vs `incremental` scan buckets, findings by status/severity (keeping `severity_unknown` separate), branch state contract (`stale` flag), Red Team reviews, remediations, dynamic imports (`live_execution_status: "deferred"`) and explicit `limitations` |
+| GET /api/v1/reports/repositories/{repository_id}/dependencies | Bounded persisted `ImportGraph` nodes and edges for a branch (`branch_id` optional, defaults to default branch). Max 200 nodes / 500 edges with `truncated`, `gaps` and explicit `available: false` reason when unprepared |
+
+
+
+
+

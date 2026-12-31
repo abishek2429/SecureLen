@@ -41,7 +41,11 @@ def create_worker():
             },
         },
         task_default_queue="securelen.internal",
-        task_routes={"securelen.sync.*": {"queue": "securelen.repositories"}},
+        task_routes={
+            "securelen.sync.*": {"queue": "securelen.repositories"},
+            "securelen.red.*": {"queue": "securelen.red"},
+            "securelen.blue.*": {"queue": "securelen.blue"},
+        },
         task_create_missing_queues=False,
         task_serializer="json",
         accept_content=["json"],
@@ -93,6 +97,28 @@ def create_worker():
         from app.assessments.service import poll
 
         poll()
+
+    @worker.task(
+        name="securelen.red.review",
+        shared=False,
+        acks_late=True,
+        max_retries=0,
+    )
+    def red_review(review_id: str):
+        from app.red_team.service import execute
+
+        execute(review_id)
+
+    @worker.task(
+        name="securelen.blue.reconcile",
+        shared=False,
+        acks_late=True,
+        max_retries=1,
+    )
+    def blue_reconcile(branch_id: str, scan_id: str):
+        from app.blue_team.service import reconcile_branch_scan
+
+        reconcile_branch_scan(branch_id, scan_id)
 
     for operation, suffix in TASKS.items():
         register_sync(worker, operation, suffix)

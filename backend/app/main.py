@@ -4,9 +4,14 @@ from starlette.exceptions import HTTPException
 
 from app import api
 from app.assessments.routes import router as assessments
+from app.blue_team.routes import router as blue_team
 from app.config import Settings, configure_logging
+from app.dynamic.routes import router as dynamic
 from app.github import routes as github
 from app.github.webhooks import router as webhooks
+from app.intelligence.routes import router as remediation
+from app.red_team.routes import router as red_team
+from app.reporting.routes import router as reporting
 from app.schemas import Error
 from app.security import ERRORS, EXCEPTIONS, SecurityMiddleware, handle
 from app.sync.routes import router as synchronization
@@ -49,6 +54,11 @@ def create_app():
         webhooks,
         synchronization,
         assessments,
+        red_team,
+        blue_team,
+        remediation,
+        dynamic,
+        reporting,
     ):
         app.include_router(
             router,

@@ -21,12 +21,12 @@ These are logical responsibilities within a modular monolith. Reuse existing bac
 | impact/changes and sync/git | Compare exact trees and validate additions, edits, renames and removals. |
 | impact/service and impact/scope | Record commit-pair changes and produce [private review inventories](CHANGE_IMPACT.md) with per-tool exclusions and reasons for widening scope. |
 | assessments/service and assessments/continuous | Queue [signed reviews](CONTINUOUS_REVIEW.md), verify incremental evidence reuse and schedule periodic full renewal. |
-| red_team | Red Team owns the future authorization gate for isolated validation and evidence provenance. |
-| blue_team | Blue Team reviews evidence, prioritizes remediation and tracks verification status. |
-| intelligence and verification | Optional provider-independent structured remediation uses minimized evidence. Separate retests verify fixes without requiring a model. |
+| red_team | Approval-gated [evidence review and import-graph candidate tracing](RED_TEAM.md) with audit logs and no unrestricted agent or dynamic actions. |
+| blue_team | Coverage-aware [vulnerability lifecycle, deterministic priorities, occurrence-linked remediations, offline OSV linking and one-way DefectDojo export](BLUE_TEAM.md). |
+| intelligence and verification | Offline [remediation playbooks, opt-in grounded AI suggestions behind `IntelligenceProvider` and scoped fix retest verification](REMEDIATION.md). No automatic patching. |
 | tests and benchmarks | Reproduce histories and evaluate actual coverage using the [comparison protocol](PROJECT_SCOPE.md#comparison-protocol). |
-| reporting | Reporting and Notification renders approved records and delivers updates to permitted recipients. |
-| api and frontend | API and Dashboard accept requests and display persisted state. Routes delegate decisions to application services. |
+| reporting | Tenant-isolated JSON report summaries and bounded import-graph reads under `/api/v1/reports`. |
+| api and frontend | Thin FastAPI routes and React 19 dashboard covering auth, projects, GitHub links, sync/scans, findings, Red/Blue reviews, dependency SVG/table, reports, remediation, fix retests and settings. |
 
 Graph construction is currently a separate operator action. It reuses file identities from sync/manifest and cannot publish a trusted scan. Joint graph and assessment publication below is a future workflow.
 

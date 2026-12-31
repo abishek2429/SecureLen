@@ -1,8 +1,8 @@
 # SecureLen
 
-SecureLen studies whether dependency-aware reassessment can reduce work while preserving security coverage. The [API](docs/API_DESIGN.md) supports accounts, projects, optional GitHub App connections and queued Git snapshots. The UI is a landing page. Signed GitHub pushes can trigger synchronization. SecureLen can review existing signed scanner reports and publish branch-specific baselines. Scanner execution is confined to controlled test fixtures.
+SecureLen studies whether dependency-aware reassessment can reduce work while preserving security coverage. The [API](docs/API_DESIGN.md) and React 19 dashboard support accounts, projects, optional GitHub App connections, queued Git snapshots, signed push reviews, approval-gated Red Team coordination, Blue Team vulnerability management, offline remediation playbooks, scoped fix retests, authorized dynamic lab report imports and tenant-isolated reports. Automated scanner execution on connected repositories and live dynamic lab execution remain deferred.
 
-Start with [current status and next prompt](docs/PROJECT_STATE.md). See the [implementation audit](docs/IMPLEMENTATION_AUDIT.md), [reuse decisions](docs/OPEN_SOURCE_STRATEGY.md), [component register](docs/THIRD_PARTY_COMPONENTS.md), [scanner design](docs/SCANNER_ARCHITECTURE.md) and [roadmap](docs/DEVELOPMENT_ROADMAP.md).
+Start with [current status](docs/PROJECT_STATE.md), the [user guide and demo script](docs/USER_GUIDE.md), [deployment runbook](docs/DEPLOYMENT.md), [academic report](docs/ACADEMIC_REPORT.md) and [evaluation & hardening](docs/EVALUATION_AND_HARDENING.md). See also the [implementation audit](docs/IMPLEMENTATION_AUDIT.md), [reuse decisions](docs/OPEN_SOURCE_STRATEGY.md), [component register](docs/THIRD_PARTY_COMPONENTS.md), [scanner design](docs/SCANNER_ARCHITECTURE.md) and [roadmap](docs/DEVELOPMENT_ROADMAP.md).
 
 ## Local setup
 
@@ -20,7 +20,7 @@ Install dependencies from the lockfiles.
 (cd frontend && npm ci)
 ```
 
-Start each process in a separate terminal.
+For sign-in and project management, first [configure PostgreSQL and Redis](#configuration-and-optional-services) and apply the migrations. Then start each process in a separate terminal.
 
 ```sh
 (cd backend && uv run uvicorn app.main:app --reload --no-access-log)
@@ -34,7 +34,7 @@ Open [SecureLen](http://localhost:5173). Run `curl -fsS http://127.0.0.1:8000/he
 
 ## Configuration and optional services
 
-The API reads LOG_LEVEL from the root .env with process environment taking precedence. Default INFO. Other values are DEBUG, WARNING, ERROR and CRITICAL. Uvicorn manages its own server logs. The frontend requires no variables. Never put secrets into client configuration.
+The API reads LOG_LEVEL from the root .env with process environment taking precedence. Default INFO. Other values are DEBUG, WARNING, ERROR and CRITICAL. Uvicorn manages its own server logs. Vite proxies `/api/v1/` to the local API at `http://127.0.0.1:8000`. Use localhost consistently for the dashboard and GitHub callbacks so session cookies share a hostname. The frontend requires no variables. Never put secrets into client configuration.
 
 For first-time Compose setup, generate two independent passwords locally with OpenSSL. The following preserves an existing .env. If starting from .env.example manually, fill both blank fields before startup.
 
@@ -46,7 +46,7 @@ if [ ! -e .env ]; then
 fi
 docker compose up -d --wait
 docker compose ps
-docker compose down
+(cd backend && uv run alembic upgrade head)
 ```
 
 PostgreSQL listens on 127.0.0.1 port 5432 (database securelen, bootstrap user postgres). Redis uses 127.0.0.1 port 6379. Down preserves the PostgreSQL volume. Editing .env cannot rotate an initialized database password.
@@ -97,7 +97,7 @@ Read [repository synchronization](docs/REPOSITORY_SYNC.md) before connecting a r
 
 ## Phase 6 GitHub push delivery
 
-See [push webhook setup](docs/GITHUB_INTEGRATION.md#push-webhooks) for the secret, HTTPS endpoint, two worker queues, Celery Beat and recovery steps. Keep delivery disabled until configuration is complete.
+See [push webhook setup](docs/GITHUB_INTEGRATION.md#push-webhooks) for the secret, HTTPS endpoint, two worker queues, Celery Beat and recovery steps. Keep delivery disabled until configuration is complete. The [operator verification guide](docs/GITHUB_INTEGRATION.md#verify-a-designated-test-installation) covers offline configuration checks, read-only App metadata and matching an authorized push and redelivery to a synchronized snapshot.
 
 ## Phase 7 scanner adapter tests
 
@@ -118,3 +118,13 @@ From backend run `uv run python -m app.impact "$BRANCH_ID"` on the restricted wo
 ## Phase 11 continuous evidence review
 
 [Push-triggered review](docs/CONTINUOUS_REVIEW.md) is disabled by default. It reuses the signed report inbox and baseline worker, checks unchanged file evidence against the trusted branch version and schedules periodic full refreshes. The reviewer supplies existing reports independently. No scanner runs on connected repositories.
+
+## Prompts 12–18 platform guides
+
+- [Red Team coordination](docs/RED_TEAM.md) — approval-gated static evidence review and import-graph candidate tracing (`securelen.red`).
+- [Blue Team vulnerability management](docs/BLUE_TEAM.md) — coverage-aware lifecycle, priorities, offline OSV advisory IDs, remediations and one-way DefectDojo JSON export.
+- [Remediation & fix verification](docs/REMEDIATION.md) — offline playbooks, opt-in grounded AI port and scoped offline retests.
+- [Controlled dynamic assessment](docs/DYNAMIC_ASSESSMENT.md) — authorized ZAP lab report import (live execution deferred).
+- [Evaluation & hardening](docs/EVALUATION_AND_HARDENING.md) — Prompt 17 audit fixes and `scripts/benchmark_comparison.py`.
+- [Deployment runbook](docs/DEPLOYMENT.md) — `compose.production.yaml`, Dockerfiles, backup, restore, rollback, SBOM (`scripts/generate_sbom.py`) and open production gates.
+- [User guide & demo script](docs/USER_GUIDE.md) and [academic technical report](docs/ACADEMIC_REPORT.md).

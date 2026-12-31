@@ -123,3 +123,7 @@ Verified locally on 2026-12-31 with the existing Git 2.56.1 CLI and NetworkX 3.7
 ## Prompt 11 review
 
 2026-12-31. [Continuous evidence review](CONTINUOUS_REVIEW.md) reuses installed Celery, SQLAlchemy, Redis, cryptography, Git, NetworkX and existing report contracts. No new dependency, rule, advisory data or external service.
+
+## Prompt 20 GitHub verification
+
+2026-12-31. Reused the existing GitHub REST adapter and locked Python dependencies. Reviewed the [authenticated App](https://docs.github.com/en/rest/apps/apps?apiVersion=2026-03-10) and [App hook configuration and delivery summary](https://docs.github.com/en/rest/apps/webhooks?apiVersion=2026-03-10) contracts for the configured 2026-03-10 API. Mocked responses only. No new dependency or permission.

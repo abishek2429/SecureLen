@@ -71,3 +71,7 @@ Reuse the restricted [Git diff](https://git-scm.com/docs/git-diff) adapter for m
 ## Prompt 11 evidence orchestration
 
 Reuse PostgreSQL row locks and due timestamps, existing Celery Beat, Redis and the baseline worker. Reuse the Ed25519 packet verifier and [impact service](CHANGE_IMPACT.md) for the [continuous review contract](CONTINUOUS_REVIEW.md). A separate workflow service would split publication and recovery across two durable stores. The trade-off is polling latency and explicit worker capacity limits. The current implementation depends on external evidence and does not establish scanner execution.
+
+## Prompt 20 GitHub verification
+
+Reuse the fixed-origin HTTPX client, App JWT authentication and SQLAlchemy ownership query. GitHub's read-only REST summaries can confirm delivery responses but cannot establish which local connection synchronized a commit. The [operator CLI](GITHUB_INTEGRATION.md#verify-a-designated-test-installation) joins these records without a new SDK, HTTP endpoint, payload store or additional service. The bounded summary window and lack of live verification remain explicit limits.

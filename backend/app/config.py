@@ -30,6 +30,16 @@ class Settings(BaseSettings):
     assessment_policy_digest: str = ""
     assessment_file_local_policy_digest: str = ""
     assessment_inbox: str = ""
+    red_team_enabled: bool = False
+    red_team_policy_digest: str = ""
+    red_team_max_ttl_minutes: int = Field(default=60, ge=1, le=1440)
+    red_team_max_hops: int = Field(default=6, ge=1, le=16)
+    ai_remediation_enabled: bool = False
+    ai_data_policy_digest: str = ""
+    dynamic_import_enabled: bool = False
+    dynamic_policy_digest: str = ""
+    dynamic_allowed_origins: list[str] = []
+    dynamic_max_window_minutes: int = Field(default=60, ge=1, le=1440)
 
     @model_validator(mode="after")
     def validate_origins(self):

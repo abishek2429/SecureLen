@@ -1,8 +1,9 @@
 # SecureLen project state
 
-- **Current** — Prompt 11 partially implemented. [Continuous evidence review](CONTINUOUS_REVIEW.md) verified locally.
-- **Last completed** — Prompt 10 [change detection and impact review](CHANGE_IMPACT.md).
-- **Outstanding** — Prompts 08 and 11 lack automatic scanner execution on connected repositories. Signed evidence requires an external reviewer and graph preparation remains operator-triggered. No production evidence producer or live GitHub assessment was verified. Prompt 12 is next in sequence and has not started.
+- **Current** — Prompt 20 is partial. [Read-only verification](GITHUB_INTEGRATION.md#verify-a-designated-test-installation) is available. The workspace has no configured SecureLen GitHub App, designated test installation or approved HTTPS webhook URL.
+- **Last completed** — Prompt 19 integrated dashboard connection, local proxy and the deployment health probe.
+- **Next** — Finish Prompt 20 on an authorized test deployment. Record actual OAuth and installation callbacks, verified push synchronization and redelivery before advancing.
+- **Outstanding** — Production readiness gates remain open: pin container base images by digest, review Redis 7.4 RSALv2/SSPLv1 licensing, provision restricted DB roles/TLS ingress/isolated sandbox volume, verify live GitHub App + webhook delivery, automate live scanner execution (Prompts 08/11), add multi-user RBAC (Prompt 12), configure an approved AI provider if desired (Prompt 14), and provision an isolated lab before enabling dynamic execution (Prompt 15).
 
 ## Working foundation
 
@@ -15,6 +16,15 @@
 - 09 adds migration b73e0126ca42 and a trusted operator command to prepare or query the synchronized revision and backfill an existing eligible baseline. It reuses the signed review and sync contracts without requiring automatic scanning. No graph operation advances trust. See [component pins](THIRD_PARTY_COMPONENTS.md#prompt-09-import-graph-dependencies) and [parser isolation requirements](SECURITY_MODEL.md#static-import-analysis).
 - 10 adds an operator-only comparison between the trusted scan and synchronized head. Git supplies exact tree differences and NetworkX supplies import traversal. No new dependencies or migration. File-local review is opt-in by approved policy digest. The comparison alone cannot certify coverage.
 - 11 adds opt-in PUSH review and periodic refresh on the existing baseline queue. A signed, verified reuse decision can advance a compatible branch baseline. Fresh and carried counts stay separate. See [configuration and verification limits](CONTINUOUS_REVIEW.md). No new migration or dependency.
+- 12 adds migration c8f412e9a301, opt-in [approval-gated Red Team coordination](RED_TEAM.md), owner-scoped `/api/v1/red-team/reviews` endpoints, and the `securelen.red.review` task on the existing `securelen.red` queue. Only allowlisted static evidence review and NetworkX reverse-import candidate tracing run; dynamic, network, egress and unrestricted agent flags are rejected. No new dependency.
+- 13 adds migration d9a73b1c4e20 extending `remediations` with optional occurrence/scan/commit/owner/priority/advisory linkage, [Blue Team vulnerability management](BLUE_TEAM.md) under `/api/v1/blue-team`, coverage-aware `RESOLVED` gates, `securelen.blue.reconcile` reopen/preserve reconciliation on `securelen.blue`, deterministic priorities, offline OSV advisory ID linking and a read-only one-way DefectDojo JSON export (`close_old_findings: false`). No new dependency or service.
+- 14 adds [offline remediation playbooks, opt-in grounded AI suggestions and scoped offline fix retests](REMEDIATION.md) under `/api/v1/remediation`, reusing `app.ports.IntelligenceProvider`, `Remediation` (`source="AI_ASSISTED"`), `ScanTarget`, and `AuditLog`. No new migration, dependency or automatic patching.
+- 15 adds migration e1b52c7f9d40 (`dynamic_assessments`) and opt-in [authorized ZAP lab report import](DYNAMIC_ASSESSMENT.md) under `/api/v1/dynamic` with canonical origin allowlist, active expiry window, budgets (`redirects_allowed: false`), origin containment and raw evidence redaction. Live dynamic execution is deferred. No new dependency.
+- 16 adds tenant-isolated `/api/v1/reports` summary and bounded import-graph endpoints (`backend/app/reporting/`), plus the full React 19 dashboard (`frontend/src/`) covering sign-in/register with in-memory access tokens, projects, GitHub links, sync/scans, findings, Red/Blue reviews, SVG/table dependency graph, offline guidance, scoped fix retests, JSON/DefectDojo export and settings with accessible loading/empty/unavailable/error/partial/stale states. Zero new npm or Python dependencies and zero demo statistics.
+- 17 adds four hardening fixes (`tool`/`scanner` validation in Blue Team routes, cross-record binding checks in Red Team worker, SQL-count/500-scan cap in reporting, `isSafeGitHubRedirect` + error handling in frontend), end-to-end journey test (`backend/tests/test_e2e_hardening.py`), reproducible comparison benchmark (`scripts/benchmark_comparison.py`), and [evaluation report](EVALUATION_AND_HARDENING.md).
+- 18 adds multi-stage `backend/Dockerfile` (with `git` and non-root user), unprivileged `frontend/Dockerfile` + `nginx.conf`, `compose.production.yaml`, CycloneDX 1.5 SBOM generator (`scripts/generate_sbom.py`), [deployment/backup/restore/rollback runbook](DEPLOYMENT.md), [user & demo guide](USER_GUIDE.md) and [academic technical report](ACADEMIC_REPORT.md). No new application dependency.
+
+- 19 uses the existing owner-scoped installations, discovery, connect and status endpoints. Connection selects the monitored branch for synchronization and review. Graph requests use its branch ID. No new dependency, API route or database migration.
 
 ## Decisions and blockers
 
@@ -24,10 +34,26 @@ Live private GitHub and webhook verification requires an authorized App, test re
 
 ## Latest local checks
 
-2026-12-31 for Prompt 11. From the repository root source `scripts/workspace-cache.sh` if needed.
+2026-12-31 for Prompt 20.
 
-- Backend — `uv lock --check`, `uv run ruff check` and `uv run ruff format --check` passed. With SECURELEN_TEST_POSTGRES=1, `uv run pytest -q tests/test_assessments.py` passed 15 tests and `uv run pytest -q tests/test_continuous.py` passed 11. Each of two consecutive synthetic incremental reviews verified four fresh and 16 carried file-local units with fresh snapshot and dependency evidence. No speed or scanner recall comparison was performed.
-- The workflow tests used signed synthetic deliveries and reports, mocked GitHub, local Git and disposable services. No live scanner execution on a connected repository.
-- Regression — `SECURELEN_TEST_POSTGRES=1 SECURELEN_TEST_SCANNER_ARTIFACTS=/tmp/sl07 uv run pytest -q` passed all 141 tests including six [CLI lab cases](SCANNER_ARCHITECTURE.md#reproduce-the-six-cli-checks). Substitute the verified artifact directory on your machine.
-- frontend — `npm test` passed one test. `npm run lint` and `npm run build` passed.
-- Root — `python scripts/check-skills.py` discovered all 23 repository skills with an isolated Codex home.
+- From backend, `uv run python -m app.github.verify local` exited 1 because the GitHub App is unconfigured. No authenticated App request, live callback or live delivery was attempted.
+- `SECURELEN_TEST_POSTGRES=1 uv run pytest -q tests/test_github_verify.py tests/test_github.py tests/test_webhooks.py tests/test_sync.py tests/test_continuous.py tests/test_security.py` passed 47 tests. The targeted suite used mocked GitHub, signed synthetic pushes, local Git, disposable PostgreSQL and Redis, and Celery. The verifier matched the exact snapshot, rejected wrong identifiers and a disconnected grant, and confirmed a synthetic redelivery kept the same job.
+- `uv lock --check`, Ruff lint and formatting, eight frontend tests, frontend lint, production frontend build and discovery of all 23 project skills passed. The full backend regression result below is from Prompt 19.
+
+## Previous dashboard checks
+
+2026-12-31 for Prompt 19.
+
+- Backend — `uv run pytest -q tests/test_health.py` passed both cases. `SECURELEN_TEST_POSTGRES=1 SECURELEN_TEST_SCANNER_ARTIFACTS=/tmp/sl07 uv run pytest -q` passed 187 tests with disposable services, mocked GitHub and the six pinned fixture CLI checks. Substitute your verified artifact directory. `uv lock --check`, Ruff lint and format checks passed.
+- Frontend — `npm test` passed eight tests. `npm run lint` and `npm run build` passed.
+- A temporary Chromium smoke test used Vite, Uvicorn, disposable PostgreSQL and Redis and a simulated GitHub OAuth redirect with mocked provider responses. It verified registration, login, project creation, installation and repository selection, consent reset on branch edits, connection to a non-default branch, queued status, report access and session restoration after reload. No worker fetched a live repository.
+- The production-mode probe `python -m app.healthcheck` returned success against local Uvicorn with a hostname-only allowlist. Both Compose configurations validated with temporary settings. All 23 skills discovered. Container images, live GitHub, webhook ingress and automatic scanning on connected repositories remain unverified.
+
+## Previous deployment checks
+
+2026-12-31 for Prompt 18 (code unchanged since Prompt 17 full regression pass).
+
+- Compose — `docker compose -f compose.yaml config -q` and `docker compose -f compose.production.yaml config -q` passed with inline placeholder values.
+- SBOM — `python3 scripts/generate_sbom.py` emitted valid CycloneDX 1.5 JSON (`259` components from `backend/uv.lock` and `frontend/package-lock.json`).
+- Tooling — `uv run ruff format --check ../scripts/generate_sbom.py`, `uv run ruff check ../scripts/generate_sbom.py`, and `uv lock --check` (61 packages) passed.
+- Image builds (`docker compose -f compose.production.yaml build`) were deferred.
