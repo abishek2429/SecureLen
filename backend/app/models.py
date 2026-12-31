@@ -457,3 +457,88 @@ class WebhookDispatch(Record):
             ["repository_branches.repository_id", "repository_branches.id"],
         ),
     )
+
+
+class RedTeamReview(Record):
+    """Scoped, approval-gated evidence review and candidate entry-point trace."""
+
+    __tablename__ = "red_team_reviews"
+    repository_id: Mapped[UUID]
+    branch_id: Mapped[UUID]
+    scan_id: Mapped[UUID]
+    commit_id: Mapped[UUID]
+    vulnerability_id: Mapped[UUID]
+    occurrence_id: Mapped[UUID] = col(ForeignKey("vulnerability_occurrences.id"))
+    requested_by_id: Mapped[UUID] = col(ForeignKey("users.id"))
+    decided_by_id: Mapped[UUID | None] = col(ForeignKey("users.id"))
+    action: Mapped[str]
+    status: Mapped[str]
+    policy_digest: Mapped[str]
+    branch_version: Mapped[int]
+    scope: Mapped[dict] = col(JSONB)
+    justification: Mapped[str]
+    decision_note: Mapped[str | None]
+    expires_at: Mapped[datetime]
+    decided_at: Mapped[datetime | None]
+    started_at: Mapped[datetime | None]
+    completed_at: Mapped[datetime | None]
+    failure: Mapped[str | None]
+    verdict: Mapped[str | None]
+    confidence: Mapped[float | None]
+    proof_strength: Mapped[str | None]
+    evidence_digest: Mapped[str | None]
+    entry_points: Mapped[list | None] = col(JSONB)
+    trace_limitations: Mapped[list | None] = col(JSONB)
+    version: Mapped[int] = col(default=1)
+    updated_at: Mapped[datetime] = col(server_default=func.now(), onupdate=func.now())
+    __mapper_args__: ClassVar = {"version_id_col": version}
+    __table_args__ = (
+        FK(
+            ["repository_id", "branch_id"],
+            ["repository_branches.repository_id", "repository_branches.id"],
+        ),
+        FK(["branch_id", "scan_id"], ["scans.branch_id", "scans.id"]),
+        scan_snapshot(),
+        FK(
+            ["branch_id", "vulnerability_id"],
+            ["vulnerabilities.branch_id", "vulnerabilities.id"],
+        ),
+        Check("action IN ('EVIDENCE_REVIEW','ENTRY_POINT_TRACE')", name="action"),
+        Check(
+            "status IN ('PENDING_APPROVAL','APPROVED','DENIED','RUNNING','COMPLETED','FAILED','CANCELLED','EXPIRED')",
+            name="status",
+        ),
+        Check("policy_digest ~ '^[0-9a-f]{64}$'", name="policy_digest"),
+        Check(
+            "verdict IS NULL OR verdict IN ('SUSPECTED','VERIFIED','REJECTED','INCONCLUSIVE')",
+            name="verdict",
+        ),
+        Check(
+            "confidence IS NULL OR (confidence BETWEEN 0 AND 1)",
+            name="confidence",
+        ),
+        Check(
+            "proof_strength IS NULL OR proof_strength IN ('NONE','STATIC_OBSERVATION','IMPORT_GRAPH_CANDIDATE','SIGNED_EVIDENCE')",
+            name="proof_strength",
+        ),
+        Check(
+            "evidence_digest IS NULL OR evidence_digest ~ '^[0-9a-f]{64}$'",
+            name="evidence_digest",
+        ),
+        Check(
+            "completed_at IS NULL OR status IN ('COMPLETED','DENIED','FAILED','CANCELLED','EXPIRED')",
+            name="completed_state",
+        ),
+        Index(None, "repository_id", "created_at"),
+        Index(None, "branch_id", "status"),
+        Index(None, "vulnerability_id", "created_at"),
+        Index(
+            "uq_red_active_occurrence_action",
+            "occurrence_id",
+            "action",
+            unique=True,
+            postgresql_where=text(
+                "status IN ('PENDING_APPROVAL','APPROVED','RUNNING')"
+            ),
+        ),
+    )

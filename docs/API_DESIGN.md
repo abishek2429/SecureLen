@@ -76,3 +76,18 @@ All endpoints require an active owner bearer session. Inaccessible resources ret
 | GET /api/v1/scans/{scan_id}/findings | Occurrences with path, location, detector group, validation and optional severity. No report text. Check coverage even for empty lists |
 
 Lists use limit 1–100 (default 20) and offset 0–100000 (default 0). GET /api/v1/repositories/{repository_id}/sync/status exposes each branch's baseline_scan_id separately from its observed and synchronized revisions.
+
+## Red Team coordination
+
+All endpoints require an active owner bearer session and `RED_TEAM_ENABLED=true` with a configured 64-hex `RED_TEAM_POLICY_DIGEST` for mutating requests/approvals (otherwise `503`). Foreign, archived and missing resources return `404`. See [Red Team workflow](RED_TEAM.md).
+
+| Method and path | Response |
+|---|---|
+| POST /api/v1/red-team/reviews | 201 pending `PENDING_APPROVAL` review (`EVIDENCE_REVIEW` or `ENTRY_POINT_TRACE`) with bounded scope, policy digest, TTL and justification. Dynamic, network, egress and agent flags must be false |
+| GET /api/v1/red-team/reviews | Paginated owner-scoped list; optional filters `repository_id`, `vulnerability_id`, `status` |
+| GET /api/v1/red-team/reviews/{review_id} | Single review with `verdict`, `confidence`, `proof_strength`, `evidence_digest`, candidate `entry_points` and `trace_limitations` |
+| POST /api/v1/red-team/reviews/{review_id}/approve | 200 `APPROVED` after rechecking policy, scope, expiry and active repository state; publishes opaque UUID to `securelen.red` after commit |
+| POST /api/v1/red-team/reviews/{review_id}/deny | 200 `DENIED` with required `decision_note`; dispatches no task |
+| POST /api/v1/red-team/reviews/{review_id}/cancel | 200 `CANCELLED` for `PENDING_APPROVAL` or `APPROVED` reviews |
+| POST /api/v1/red-team/reviews/{review_id}/decision | 200 recorded verdict (`VERIFIED`, `REJECTED`, `SUSPECTED`, `INCONCLUSIVE`) bound to exact echoed `evidence_digest`. `VERIFIED` requires signed evidence |
+

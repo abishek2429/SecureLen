@@ -1,8 +1,8 @@
 # SecureLen project state
 
-- **Current** — Prompt 11 partially implemented. [Continuous evidence review](CONTINUOUS_REVIEW.md) verified locally.
-- **Last completed** — Prompt 10 [change detection and impact review](CHANGE_IMPACT.md).
-- **Outstanding** — Prompts 08 and 11 lack automatic scanner execution on connected repositories. Signed evidence requires an external reviewer and graph preparation remains operator-triggered. No production evidence producer or live GitHub assessment was verified. Prompt 12 is next in sequence and has not started.
+- **Current** — Prompt 12 implemented. [Evidence-based Red Team coordination](RED_TEAM.md) verified locally.
+- **Last completed** — Prompt 12 [evidence-based Red Team coordination](RED_TEAM.md).
+- **Outstanding** — Prompts 08 and 11 lack automatic scanner execution on connected repositories. Signed evidence requires an external reviewer and graph preparation remains operator-triggered. No production evidence producer or live GitHub assessment was verified. Prompt 12 uses a single-owner model pending future team RBAC, and broker publishing was mocked in tests. Prompt 13 is next in sequence and has not started.
 
 ## Working foundation
 
@@ -15,6 +15,7 @@
 - 09 adds migration b73e0126ca42 and a trusted operator command to prepare or query the synchronized revision and backfill an existing eligible baseline. It reuses the signed review and sync contracts without requiring automatic scanning. No graph operation advances trust. See [component pins](THIRD_PARTY_COMPONENTS.md#prompt-09-import-graph-dependencies) and [parser isolation requirements](SECURITY_MODEL.md#static-import-analysis).
 - 10 adds an operator-only comparison between the trusted scan and synchronized head. Git supplies exact tree differences and NetworkX supplies import traversal. No new dependencies or migration. File-local review is opt-in by approved policy digest. The comparison alone cannot certify coverage.
 - 11 adds opt-in PUSH review and periodic refresh on the existing baseline queue. A signed, verified reuse decision can advance a compatible branch baseline. Fresh and carried counts stay separate. See [configuration and verification limits](CONTINUOUS_REVIEW.md). No new migration or dependency.
+- 12 adds migration c8f412e9a301, opt-in [approval-gated Red Team coordination](RED_TEAM.md), owner-scoped `/api/v1/red-team/reviews` endpoints, and the `securelen.red.review` task on the existing `securelen.red` queue. Only allowlisted static evidence review and NetworkX reverse-import candidate tracing run; dynamic, network, egress and unrestricted agent flags are rejected. No new dependency.
 
 ## Decisions and blockers
 
@@ -24,10 +25,10 @@ Live private GitHub and webhook verification requires an authorized App, test re
 
 ## Latest local checks
 
-2026-12-31 for Prompt 11. From the repository root source `scripts/workspace-cache.sh` if needed.
+2026-12-31 for Prompt 12.
 
-- Backend — `uv lock --check`, `uv run ruff check` and `uv run ruff format --check` passed. With SECURELEN_TEST_POSTGRES=1, `uv run pytest -q tests/test_assessments.py` passed 15 tests and `uv run pytest -q tests/test_continuous.py` passed 11. Each of two consecutive synthetic incremental reviews verified four fresh and 16 carried file-local units with fresh snapshot and dependency evidence. No speed or scanner recall comparison was performed.
-- The workflow tests used signed synthetic deliveries and reports, mocked GitHub, local Git and disposable services. No live scanner execution on a connected repository.
-- Regression — `SECURELEN_TEST_POSTGRES=1 SECURELEN_TEST_SCANNER_ARTIFACTS=/tmp/sl07 uv run pytest -q` passed all 141 tests including six [CLI lab cases](SCANNER_ARCHITECTURE.md#reproduce-the-six-cli-checks). Substitute the verified artifact directory on your machine.
-- frontend — `npm test` passed one test. `npm run lint` and `npm run build` passed.
-- Root — `python scripts/check-skills.py` discovered all 23 repository skills with an isolated Codex home.
+- Backend — `uv lock --check` resolved 61 packages. `uv run ruff check` and `uv run ruff format --check` passed (72 files).
+- Focused — `SECURELEN_TEST_POSTGRES=1 uv run pytest -q tests/test_red_team.py tests/test_database.py` passed 30 tests in 15.22s (including migration check and downgrade/upgrade round-trip).
+- Regression — `SECURELEN_TEST_POSTGRES=1 uv run pytest -q` passed 159 tests, 6 skipped in 153.26s. The 6 skipped cases are the opt-in CLI lab checks (`SECURELEN_TEST_SCANNER_ARTIFACTS` was not configured on this VM).
+- Frontend — skipped (`node_modules` not installed in this VM and no frontend files changed).
+- Red Team broker publishing in tests was mocked via `unittest.mock.patch`; end-to-end live worker delivery remains part of Prompt 17.

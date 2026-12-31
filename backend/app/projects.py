@@ -4,7 +4,15 @@ from uuid import UUID
 from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
-from app.models import Project, Remediation, Repository, Scan, User, Vulnerability
+from app.models import (
+    Project,
+    RedTeamReview,
+    Remediation,
+    Repository,
+    Scan,
+    User,
+    Vulnerability,
+)
 from app.schemas import ProjectCreate, ProjectUpdate
 
 
@@ -21,7 +29,7 @@ def owned(user: User, resource=Project):
             .join(Repository, Vulnerability.repository_id == Repository.id)
             .join(Project)
         )
-    elif resource in (Scan, Vulnerability):
+    elif resource in (Scan, Vulnerability, RedTeamReview):
         query = query.join(Repository, resource.repository_id == Repository.id).join(
             Project
         )

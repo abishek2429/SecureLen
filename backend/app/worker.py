@@ -41,7 +41,10 @@ def create_worker():
             },
         },
         task_default_queue="securelen.internal",
-        task_routes={"securelen.sync.*": {"queue": "securelen.repositories"}},
+        task_routes={
+            "securelen.sync.*": {"queue": "securelen.repositories"},
+            "securelen.red.*": {"queue": "securelen.red"},
+        },
         task_create_missing_queues=False,
         task_serializer="json",
         accept_content=["json"],
@@ -93,6 +96,17 @@ def create_worker():
         from app.assessments.service import poll
 
         poll()
+
+    @worker.task(
+        name="securelen.red.review",
+        shared=False,
+        acks_late=True,
+        max_retries=0,
+    )
+    def red_review(review_id: str):
+        from app.red_team.service import execute
+
+        execute(review_id)
 
     for operation, suffix in TASKS.items():
         register_sync(worker, operation, suffix)

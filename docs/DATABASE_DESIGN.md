@@ -112,3 +112,8 @@ Prompt 10 reuses code_changes and the revision pair index. The [comparison servi
 ## Continuous evidence lineage
 
 [Push reviews](CONTINUOUS_REVIEW.md) reuse scans.review_due_at, the eligible branch baseline key, scan_targets, occurrences and immutable source_files. PUSH starts as FULL pending verification. The switch to INCREMENTAL and assignment of base_commit_id share a database flush. Private coverage_details retains the prior scan ID and packet digest, full review ID and expiry, signer and detector digests, graph version, impact reasons, carried paths and per-tool counts. A carried path receives no new occurrence merely for reuse. Scan targets describe the combined snapshot inventory. Unchanged inputs needed for whole-snapshot evidence can have FULL_FALLBACK reason even within an incremental attempt. Publication still requires complete verified policy coverage and the expected branch state. No schema change.
+
+## Red Team reviews
+
+Revision c8f412e9a301 adds `red_team_reviews` with composite foreign keys binding repository, branch, scan, commit and vulnerability, plus foreign keys to the target occurrence and requesting/deciding users. Strict checks restrict `action`, `status`, `verdict`, `confidence` (0–1 nullable), `proof_strength`, `policy_digest` and `evidence_digest`. A partial unique index (`uq_red_active_occurrence_action`) prevents duplicate active reviews (`PENDING_APPROVAL`, `APPROVED`, `RUNNING`) per occurrence and action. Optimistic `version` guards concurrent updates. Downgrade refuses to drop recorded review history. See [Red Team workflow](RED_TEAM.md).
+

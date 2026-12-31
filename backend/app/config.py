@@ -30,6 +30,10 @@ class Settings(BaseSettings):
     assessment_policy_digest: str = ""
     assessment_file_local_policy_digest: str = ""
     assessment_inbox: str = ""
+    red_team_enabled: bool = False
+    red_team_policy_digest: str = ""
+    red_team_max_ttl_minutes: int = Field(default=60, ge=1, le=1440)
+    red_team_max_hops: int = Field(default=6, ge=1, le=16)
 
     @model_validator(mode="after")
     def validate_origins(self):

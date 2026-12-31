@@ -7,6 +7,7 @@ from app.assessments.routes import router as assessments
 from app.config import Settings, configure_logging
 from app.github import routes as github
 from app.github.webhooks import router as webhooks
+from app.red_team.routes import router as red_team
 from app.schemas import Error
 from app.security import ERRORS, EXCEPTIONS, SecurityMiddleware, handle
 from app.sync.routes import router as synchronization
@@ -49,6 +50,7 @@ def create_app():
         webhooks,
         synchronization,
         assessments,
+        red_team,
     ):
         app.include_router(
             router,

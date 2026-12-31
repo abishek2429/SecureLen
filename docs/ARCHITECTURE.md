@@ -21,7 +21,7 @@ These are logical responsibilities within a modular monolith. Reuse existing bac
 | impact/changes and sync/git | Compare exact trees and validate additions, edits, renames and removals. |
 | impact/service and impact/scope | Record commit-pair changes and produce [private review inventories](CHANGE_IMPACT.md) with per-tool exclusions and reasons for widening scope. |
 | assessments/service and assessments/continuous | Queue [signed reviews](CONTINUOUS_REVIEW.md), verify incremental evidence reuse and schedule periodic full renewal. |
-| red_team | Red Team owns the future authorization gate for isolated validation and evidence provenance. |
+| red_team | Approval-gated [evidence review and import-graph candidate tracing](RED_TEAM.md) with audit logs and no unrestricted agent or dynamic actions. |
 | blue_team | Blue Team reviews evidence, prioritizes remediation and tracks verification status. |
 | intelligence and verification | Optional provider-independent structured remediation uses minimized evidence. Separate retests verify fixes without requiring a model. |
 | tests and benchmarks | Reproduce histories and evaluate actual coverage using the [comparison protocol](PROJECT_SCOPE.md#comparison-protocol). |

@@ -41,3 +41,8 @@ Native parsers can fail on hostile input. Process limits do not isolate a compro
 ## Continuous evidence reuse
 
 Treat the [signed carry statement](CONTINUOUS_REVIEW.md#signed-packet) as an independent reviewer assertion. Check the exact branch baseline, previous packet, signer and detector identities, immutable current and historical hashes, graph-based scope and full-review age before accepting it. Only unchanged file-local evidence qualifies. Keep carried paths and impact reasons private. Preserve separate fresh and carried counts. No repository-supplied file, advisory inventory or unsigned reviewer assertion may create trust. A compromised signer can make false assertions about external work. Rotate keys and require fresh full review after a trust change.
+
+## Red Team coordination
+
+[Red Team reviews](RED_TEAM.md) are opt-in and restricted to allowlisted static actions (`EVIDENCE_REVIEW`, `ENTRY_POINT_TRACE`). Scope validation rejects traversal, `.git` and non-manifest paths and enforces `dynamic_allowed`, `network_allowed`, `external_egress` and `agent_execution` as `false`. Tasks on `securelen.red` carry only an opaque review UUID and recheck approval, expiry, active ownership, repository connection status, branch version and policy digest before reading persisted evidence. `VERIFIED` decisions require signed completed tool evidence and an echoed frozen `evidence_digest`. Automated tracing never fabricates confidence scores or claims runtime exploitability from static imports. In the current single-owner model, separation of duties between requester and approver requires future team RBAC before multi-user production use.
+
