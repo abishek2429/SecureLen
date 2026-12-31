@@ -1,8 +1,8 @@
 # SecureLen project state
 
-- **Current** — Prompt 16 implemented. React dashboard, dependency visualization and tenant-isolated reporting verified locally.
-- **Last completed** — Prompt 16 complete frontend, dashboard, dependency visualization and reporting.
-- **Outstanding** — Prompts 08 and 11 lack automatic scanner execution on connected repositories. Signed evidence requires an external reviewer and graph preparation remains operator-triggered. No production evidence producer or live GitHub assessment was verified. Prompt 12 uses a single-owner model pending future team RBAC, and broker publishing was mocked in tests. Prompt 13 uses offline advisory ID linking only and a JSON-only one-way DefectDojo export payload. Prompt 14 uses `UnavailableProvider` by default (tests inject a fake `IntelligenceProvider`). Prompt 15 defers live ZAP/Juice Shop execution until an isolated disposable lab is provisioned. Prompt 16 was verified via SSR tests, Biome lint and production build (no live browser E2E yet). Prompt 17 is next in sequence and has not started.
+- **Current** — Prompt 17 implemented. [End-to-end evaluation, comparison benchmark and hardening](EVALUATION_AND_HARDENING.md) verified locally.
+- **Last completed** — Prompt 17 [evaluation and hardening](EVALUATION_AND_HARDENING.md).
+- **Outstanding** — Prompts 08 and 11 lack automatic scanner execution on connected repositories. Signed evidence requires an external reviewer and graph preparation remains operator-triggered. No production evidence producer or live GitHub assessment was verified. Prompt 12 uses a single-owner model pending future team RBAC, and broker publishing was mocked in tests. Prompt 13 uses offline advisory ID linking only and a JSON-only one-way DefectDojo export payload. Prompt 14 uses `UnavailableProvider` by default. Prompt 15 defers live ZAP/Juice Shop execution until an isolated disposable lab is provisioned. Prompt 17 verified scope selection only (no live CLI benchmark run). Prompt 18 is next in sequence and has not started.
 
 ## Working foundation
 
@@ -20,6 +20,7 @@
 - 14 adds [offline remediation playbooks, opt-in grounded AI suggestions and scoped offline fix retests](REMEDIATION.md) under `/api/v1/remediation`, reusing `app.ports.IntelligenceProvider`, `Remediation` (`source="AI_ASSISTED"`), `ScanTarget`, and `AuditLog`. No new migration, dependency or automatic patching.
 - 15 adds migration e1b52c7f9d40 (`dynamic_assessments`) and opt-in [authorized ZAP lab report import](DYNAMIC_ASSESSMENT.md) under `/api/v1/dynamic` with canonical origin allowlist, active expiry window, budgets (`redirects_allowed: false`), origin containment and raw evidence redaction. Live dynamic execution is deferred. No new dependency.
 - 16 adds tenant-isolated `/api/v1/reports` summary and bounded import-graph endpoints (`backend/app/reporting/`), plus the full React 19 dashboard (`frontend/src/`) covering sign-in/register with in-memory access tokens, projects, GitHub links, sync/scans, findings, Red/Blue reviews, SVG/table dependency graph, offline guidance, scoped fix retests, JSON/DefectDojo export and settings with accessible loading/empty/unavailable/error/partial/stale states. Zero new npm or Python dependencies and zero demo statistics.
+- 17 adds four hardening fixes (`tool`/`scanner` validation in Blue Team routes, cross-record binding checks in Red Team worker, SQL-count/500-scan cap in reporting, `isSafeGitHubRedirect` + error handling in frontend), end-to-end journey test (`backend/tests/test_e2e_hardening.py`), reproducible comparison benchmark (`scripts/benchmark_comparison.py`), and [evaluation report](EVALUATION_AND_HARDENING.md).
 
 ## Decisions and blockers
 
@@ -29,9 +30,9 @@ Live private GitHub and webhook verification requires an authorized App, test re
 
 ## Latest local checks
 
-2026-12-31 for Prompt 16.
+2026-12-31 for Prompt 17.
 
-- Backend — `uv lock --check` resolved 61 packages. `uv run ruff format --check` and `uv run ruff check` passed (90 files).
-- Regression — `SECURELEN_TEST_POSTGRES=1 uv run pytest -q` passed 179 tests, 6 skipped in 187.48s (includes `tests/test_reporting.py`). The 6 skipped cases are the opt-in CLI lab checks (`SECURELEN_TEST_SCANNER_ARTIFACTS` was not configured on this VM).
-- Frontend — `npm run lint` (Biome: 14 files, 0 errors), `npm test` (Vitest: 4 passed), and `npm run build` (`tsc && vite build`, 80.48 kB gzipped JS) all passed.
-- Interactive live browser E2E testing against a running full stack remains part of Prompt 17.
+- Backend — `uv lock --check` resolved 61 packages. `uv run ruff format --check` and `uv run ruff check` passed (91 files).
+- Regression — `SECURELEN_TEST_POSTGRES=1 uv run pytest -q` passed 180 tests, 6 skipped in 177.85s (includes `tests/test_e2e_hardening.py`). The 6 skipped cases are the opt-in CLI lab checks (`SECURELEN_TEST_SCANNER_ARTIFACTS` was not configured on this VM).
+- Benchmark — `uv run python ../scripts/benchmark_comparison.py` (`scope_selection_only_no_live_scanners`): `changed_files_only` missed 4/7 affected files (3/20 selected); `dependency_aware` identified all 7 impact paths and triggered `FULL` fallback (20/20) on `shared/auth.py` (`295.132 ms` graphs, `3.707 ms` scope, `4,236,847` peak Python bytes).
+- Frontend — `npm run lint` (Biome: 14 files, 0 errors), `npm test` (Vitest: 5 passed), and `npm run build` (`tsc && vite build`, 80.61 kB gzipped JS) all passed.

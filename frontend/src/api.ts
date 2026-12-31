@@ -355,6 +355,20 @@ export function getAccessToken(): string | null {
 	return accessToken;
 }
 
+export function isSafeGitHubRedirect(raw: string): boolean {
+	try {
+		const parsed = new URL(raw);
+		return (
+			parsed.protocol === "https:" &&
+			parsed.hostname === "github.com" &&
+			!parsed.username &&
+			!parsed.password
+		);
+	} catch {
+		return false;
+	}
+}
+
 async function parseError(response: Response): Promise<ApiError> {
 	try {
 		const body = (await response.json()) as Partial<ApiErrorShape>;

@@ -1,6 +1,7 @@
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
 import App from "./App";
+import { isSafeGitHubRedirect } from "./api";
 import { DependencyGraph } from "./components/DependencyGraph";
 import { ReportPanel } from "./components/ReportPanel";
 import { StateBanner } from "./components/StatusViews";
@@ -154,5 +155,24 @@ describe("SecureLen dashboard", () => {
 		expect(html).toContain("STALE");
 		expect(html).toContain("deferred");
 		expect(html).toContain("Persisted records only.");
+	});
+
+	it("validates GitHub redirect URLs strictly", () => {
+		expect(
+			isSafeGitHubRedirect("https://github.com/login/oauth/authorize?state=x"),
+		).toBe(true);
+		expect(
+			isSafeGitHubRedirect(
+				"https://github.com/apps/securelen/installations/new",
+			),
+		).toBe(true);
+		expect(
+			isSafeGitHubRedirect("http://github.com/login/oauth/authorize"),
+		).toBe(false);
+		expect(isSafeGitHubRedirect("https://evil.example/github.com")).toBe(false);
+		expect(isSafeGitHubRedirect("https://user:pw@github.com/login")).toBe(
+			false,
+		);
+		expect(isSafeGitHubRedirect("javascript:alert(1)")).toBe(false);
 	});
 });

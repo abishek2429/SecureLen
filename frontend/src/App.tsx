@@ -10,6 +10,7 @@ import {
 	type FixVerifyResponse,
 	type GitHubStatus,
 	type GuidanceResponse,
+	isSafeGitHubRedirect,
 	type Profile,
 	type Project,
 	type RedTeamReview,
@@ -925,9 +926,24 @@ export default function App() {
 										<button
 											type="button"
 											onClick={() =>
-												api.githubAuthorize().then(({ url }) => {
-													window.location.assign(url);
-												})
+												api
+													.githubAuthorize()
+													.then(({ url }) => {
+														if (isSafeGitHubRedirect(url)) {
+															window.location.assign(url);
+														} else {
+															setRepoError(
+																"Refused unexpected GitHub redirect origin.",
+															);
+														}
+													})
+													.catch((err) =>
+														setRepoError(
+															err instanceof ApiError
+																? err.message
+																: "GitHub authorization failed",
+														),
+													)
 											}
 											className="rounded-md bg-slate-900 px-3 py-1.5 text-xs font-medium text-white"
 										>
@@ -939,9 +955,24 @@ export default function App() {
 											<button
 												type="button"
 												onClick={() =>
-													api.githubInstall().then(({ url }) => {
-														window.location.assign(url);
-													})
+													api
+														.githubInstall()
+														.then(({ url }) => {
+															if (isSafeGitHubRedirect(url)) {
+																window.location.assign(url);
+															} else {
+																setRepoError(
+																	"Refused unexpected GitHub redirect origin.",
+																);
+															}
+														})
+														.catch((err) =>
+															setRepoError(
+																err instanceof ApiError
+																	? err.message
+																	: "GitHub installation redirect failed",
+															),
+														)
 												}
 												className="rounded-md border border-slate-300 px-3 py-1.5 text-xs font-medium"
 											>

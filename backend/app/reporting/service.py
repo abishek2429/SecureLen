@@ -26,6 +26,7 @@ from app.projects import MissingProject, owned
 
 MAX_GRAPH_NODES = 200
 MAX_GRAPH_EDGES = 500
+MAX_REPORT_SCANS = 500
 
 
 def _owned_repo(db, user: User, repository_id: UUID) -> Repository:
@@ -36,28 +37,65 @@ def _owned_repo(db, user: User, repository_id: UUID) -> Repository:
 
 
 def _scan_bucket(db, repository_id: UUID, scan_type: ScanType) -> dict:
-    rows = db.scalars(
-        select(Scan).where(
-            Scan.repository_id == repository_id, Scan.scan_type == scan_type
+    base = (Scan.repository_id == repository_id, Scan.scan_type == scan_type)
+    total = db.scalar(select(func.count()).select_from(Scan).where(*base)) or 0
+    completed = (
+        db.scalar(
+            select(func.count())
+            .select_from(Scan)
+            .where(*base, Scan.status == ScanStatus.COMPLETED)
         )
+        or 0
+    )
+    complete = (
+        db.scalar(
+            select(func.count())
+            .select_from(Scan)
+            .where(
+                *base,
+                Scan.status == ScanStatus.COMPLETED,
+                Scan.coverage == Coverage.COMPLETE,
+            )
+        )
+        or 0
+    )
+    failed = (
+        db.scalar(
+            select(func.count())
+            .select_from(Scan)
+            .where(*base, Scan.status == ScanStatus.FAILED)
+        )
+        or 0
+    )
+    cancelled = (
+        db.scalar(
+            select(func.count())
+            .select_from(Scan)
+            .where(*base, Scan.status == ScanStatus.CANCELLED)
+        )
+        or 0
+    )
+    rows = db.scalars(
+        select(Scan.coverage_details)
+        .where(*base)
+        .order_by(Scan.created_at.desc(), Scan.id)
+        .limit(MAX_REPORT_SCANS)
     ).all()
-    completed = [s for s in rows if s.status == ScanStatus.COMPLETED]
-    complete = [s for s in completed if s.coverage == Coverage.COMPLETE]
     carried = 0
     confirmed = 0
-    for s in rows:
-        tools = (s.coverage_details or {}).get("tools") or {}
+    for details in rows:
+        tools = (details or {}).get("tools") or {}
         if isinstance(tools, dict):
             for entry in tools.values():
                 if isinstance(entry, dict):
                     carried += int(entry.get("carried") or 0)
                     confirmed += int(entry.get("confirmed") or 0)
     return {
-        "total": len(rows),
-        "completed": len(completed),
-        "complete_coverage": len(complete),
-        "failed": sum(1 for s in rows if s.status == ScanStatus.FAILED),
-        "cancelled": sum(1 for s in rows if s.status == ScanStatus.CANCELLED),
+        "total": int(total),
+        "completed": int(completed),
+        "complete_coverage": int(complete),
+        "failed": int(failed),
+        "cancelled": int(cancelled),
         "confirmed_units": confirmed,
         "carried_units": carried,
     }
@@ -160,6 +198,13 @@ def repository_report(db, user: User, repository_id: UUID) -> dict:
     if severity_unknown > 0:
         limitations.append(
             f"{severity_unknown} finding(s) have unreported severity and are tracked separately."
+        )
+    if (
+        full_bucket["total"] > MAX_REPORT_SCANS
+        or inc_bucket["total"] > MAX_REPORT_SCANS
+    ):
+        limitations.append(
+            f"Tool unit totals reflect the newest {MAX_REPORT_SCANS} scans per type."
         )
 
     return {

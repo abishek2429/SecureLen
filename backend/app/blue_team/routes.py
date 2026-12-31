@@ -1,8 +1,9 @@
 """Thin owner-scoped HTTP routes for Blue Team vulnerability management."""
 
+from typing import Annotated, Literal
 from uuid import UUID
 
-from fastapi import APIRouter, HTTPException
+from fastapi import APIRouter, HTTPException, Query
 
 from app.api import DB, Actor
 from app.blue_team import contracts as c
@@ -11,6 +12,8 @@ from app.enums import Lifecycle, Severity
 from app.infrastructure import allowed
 from app.sync.routes import Limit, Offset
 
+ToolName = Literal["semgrep", "gitleaks", "osv-scanner"]
+ScannerFilter = Annotated[str | None, Query(pattern=r"^[a-z0-9._-]{1,64}$")]
 router = APIRouter(prefix="/blue-team", tags=["Blue Team"])
 
 
@@ -22,7 +25,7 @@ def list_findings(
     branch_id: UUID | None = None,
     status: Lifecycle | None = None,
     severity: Severity | None = None,
-    scanner: str | None = None,
+    scanner: ScannerFilter = None,
     limit: Limit = 20,
     offset: Offset = 0,
 ):
@@ -90,7 +93,7 @@ def verify_remediation(
 def export_defectdojo(
     repository_id: UUID,
     branch_id: UUID,
-    tool: str,
+    tool: ToolName,
     user: Actor,
     db: DB,
 ):

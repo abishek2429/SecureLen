@@ -592,6 +592,14 @@ def execute(review_id: str) -> None:
             source = db.get(SourceFile, occ.file_id) if occ else None
             if not all((scan, commit, vuln, occ, source)):
                 raise ValueError("evidence_missing")
+            if (
+                occ.vulnerability_id != vuln.id
+                or occ.scan_id != scan.id
+                or occ.branch_id != review.branch_id
+                or occ.commit_id != review.commit_id
+                or source.commit_id != review.commit_id
+            ):
+                raise ValueError("scope_violation")
             if source.path not in review.scope["paths"]:
                 raise ValueError("scope_violation")
             manifest_paths = set(
