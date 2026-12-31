@@ -59,6 +59,19 @@ def create_worker():
     if not review_configured(cfg):
         worker.conf.beat_schedule.pop("full-reviews", None)
 
+    if cfg.assessment_continuous and review_configured(cfg):
+        worker.conf.beat_schedule["assessment-refresh"] = {
+            "task": "securelen.assessments.refresh",
+            "schedule": 300.0,
+            "options": {"queue": "securelen.baseline", "expires": 300},
+        }
+
+    @worker.task(name="securelen.assessments.refresh", shared=False)
+    def refresh():
+        from app.assessments.service import refresh_due
+
+        refresh_due()
+
     @worker.task(
         name="securelen.diagnostic",
         shared=False,

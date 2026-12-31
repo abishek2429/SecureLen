@@ -44,3 +44,7 @@ Require all three reports. Semgrep covers .py, .js, .jsx, .ts, .tsx, .mjs and .c
 ## Verification
 
 From backend run `SECURELEN_TEST_POSTGRES=1 uv run pytest -q tests/test_assessments.py`. Tests use ephemeral signing keys and synthetic JSON, local Git, mocked GitHub, disposable PostgreSQL and Redis, and a Celery Beat tick and worker. They verify persistence behavior without certifying a real repository. Live GitHub, external evidence production and production isolation remain unverified.
+
+## Continuous review extension
+
+The [optional push workflow](CONTINUOUS_REVIEW.md) reuses this packet format and adds signed carry information only for eligible PUSH attempts. Manual, periodic, initial and fallback full packets must supply fresh coverage. In all modes the recognized but unsupported .mts and .cts input types prevent full credit.

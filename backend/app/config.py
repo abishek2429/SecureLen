@@ -24,6 +24,8 @@ class Settings(BaseSettings):
     redis_port: int = 6379
     auth_limit: int = Field(default=20, gt=0)
     task_timeout: int = Field(default=120, ge=10)
+    assessment_continuous: bool = False
+    assessment_full_refresh_days: int = Field(default=7, ge=1, le=90)
     assessment_public_key: str = ""
     assessment_policy_digest: str = ""
     assessment_file_local_policy_digest: str = ""

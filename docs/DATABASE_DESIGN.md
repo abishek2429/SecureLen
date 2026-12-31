@@ -108,3 +108,7 @@ Revision b73e0126ca42 adds import_graphs with one immutable record per commit an
 ## File change history
 
 Prompt 10 reuses code_changes and the revision pair index. The [comparison service](CHANGE_IMPACT.md) serializes writes under the repository row lock, reuses identical metadata for an immutable commit pair across branches and rejects conflicting rows. Branch-specific findings and review selections stay separate. Empty comparisons create no rows. File-only comparisons leave line_ranges null. No new migration or scan target writes are required.
+
+## Continuous evidence lineage
+
+[Push reviews](CONTINUOUS_REVIEW.md) reuse scans.review_due_at, the eligible branch baseline key, scan_targets, occurrences and immutable source_files. PUSH starts as FULL pending verification. The switch to INCREMENTAL and assignment of base_commit_id share a database flush. Private coverage_details retains the prior scan ID and packet digest, full review ID and expiry, signer and detector digests, graph version, impact reasons, carried paths and per-tool counts. A carried path receives no new occurrence merely for reuse. Scan targets describe the combined snapshot inventory. Unchanged inputs needed for whole-snapshot evidence can have FULL_FALLBACK reason even within an incremental attempt. Publication still requires complete verified policy coverage and the expected branch state. No schema change.

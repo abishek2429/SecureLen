@@ -8,7 +8,7 @@ from app.assessments import evidence
 from app.config import Settings
 from app.database import session
 from app.graph import service as graphs
-from app.graph.analysis import MAX_FILES, language
+from app.graph.analysis import MAX_FILES
 from app.impact.changes import Delta, decode
 from app.impact.scope import policy_gaps, select_scopes
 from app.models import (
@@ -19,7 +19,6 @@ from app.models import (
     Vulnerability,
     VulnerabilityOccurrence,
 )
-from app.scanners.contracts import SEMGREP
 from app.sync import engine, manifest, snapshots
 from app.sync.storage import Limits, Storage, SyncError
 
@@ -118,8 +117,6 @@ def review(branch_id: UUID):
             files = set(manifest.inventory(root, storage.limits))
             ancestry, changes = compare(storage, repo.github_repository_id, base, head)
             limitations = evidence.limitations(target.inventory, files)
-            if any(language(path) for path in files - evidence.scope(SEMGREP, files)):
-                limitations.append("unsupported_source_type")
             reasons = set(limitations)
             if ancestry != "LINEAR":
                 reasons.add("history_" + ancestry.lower())

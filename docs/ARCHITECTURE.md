@@ -20,7 +20,7 @@ These are logical responsibilities within a modular monolith. Reuse existing bac
 | graph/service | Persist [versioned import graphs](IMPORT_GRAPHS.md) for synchronized and trusted revisions. Query reverse file dependencies with NetworkX. |
 | impact/changes and sync/git | Compare exact trees and validate additions, edits, renames and removals. |
 | impact/service and impact/scope | Record commit-pair changes and produce [private review inventories](CHANGE_IMPACT.md) with per-tool exclusions and reasons for widening scope. |
-| orchestration | Incremental Scan Orchestrator selects full or targeted jobs, coordinates retries and records scope and timing. |
+| assessments/service and assessments/continuous | Queue [signed reviews](CONTINUOUS_REVIEW.md), verify incremental evidence reuse and schedule periodic full renewal. |
 | red_team | Red Team owns the future authorization gate for isolated validation and evidence provenance. |
 | blue_team | Blue Team reviews evidence, prioritizes remediation and tracks verification status. |
 | intelligence and verification | Optional provider-independent structured remediation uses minimized evidence. Separate retests verify fixes without requiring a model. |
@@ -45,7 +45,7 @@ Keep the latest observed GitHub head, synchronized revision, last attempted targ
 
 ## Subsequent pushes
 
-Push synchronization, graph preparation and change comparison are currently separate operations. Prompt 10 reads two persisted file import graphs. Symbol-level impact, automatic orchestration and publication of incremental results remain future work.
+Opt-in [continuous review](CONTINUOUS_REVIEW.md) links push synchronization to signed evidence review. It recomputes the file-level comparison at receipt and can publish a compatible incremental baseline. Graph preparation remains a separate operator action. Automatic scanner execution, symbol-level analysis and automatic finding closure are outside this implementation.
 
 1. Authenticate and deduplicate delivery. Recheck each monitored connection and synchronize the exact target. Compare the last successful baseline for that repository and branch with the pinned new head, accounting for missed pushes.
 2. Diff both trees. Use old edges to locate consumers of removed symbols. Reparse changed units and update edges. Follow reverse dependencies transitively across both graph versions, including cycles only once.

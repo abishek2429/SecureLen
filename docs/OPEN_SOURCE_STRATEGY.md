@@ -67,3 +67,7 @@ Reuse Python ast, [pinned Tree-sitter bindings and two grammars](THIRD_PARTY_COM
 ## Prompt 10 change impact
 
 Reuse the restricted [Git diff](https://git-scm.com/docs/git-diff) adapter for machine-readable rename detection, existing revision and evidence contracts and NetworkX [multi-source breadth-first layers](https://networkx.org/documentation/stable/reference/algorithms/generated/networkx.algorithms.traversal.breadth_first_search.bfs_layers.html). Another Git binding would duplicate the cache and process controls. A graph server would add an unnecessary trust boundary. SecureLen owns the [review policy](CHANGE_IMPACT.md), branch fencing and mapping of historical paths. No additional dependencies.
+
+## Prompt 11 evidence orchestration
+
+Reuse PostgreSQL row locks and due timestamps, existing Celery Beat, Redis and the baseline worker. Reuse the Ed25519 packet verifier and [impact service](CHANGE_IMPACT.md) for the [continuous review contract](CONTINUOUS_REVIEW.md). A separate workflow service would split publication and recovery across two durable stores. The trade-off is polling latency and explicit worker capacity limits. The current implementation depends on external evidence and does not establish scanner execution.

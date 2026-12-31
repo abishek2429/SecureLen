@@ -6,13 +6,14 @@ from uuid import uuid4
 
 from cryptography.exceptions import InvalidSignature
 from fastapi import HTTPException
-from sqlalchemy import select
+from sqlalchemy import or_, select
 from sqlalchemy.dialects.postgresql import insert
 
-from app.assessments import evidence
+from app.assessments import continuous, evidence
+from app.assessments.continuous import Stale
 from app.config import Settings
 from app.database import session
-from app.enums import Coverage, ScanStatus
+from app.enums import Coverage, ScanStatus, ScanType
 from app.github.provider import Failure
 from app.github.service import active_connections, local
 from app.models import (
@@ -29,7 +30,7 @@ from app.models import (
     VulnerabilityOccurrence,
 )
 from app.projects import MissingProject, owned
-from app.scanners.contracts import GITLEAKS, TOOLS, State
+from app.scanners.contracts import GITLEAKS, OSV, SEMGREP, TOOLS, State
 from app.sync import engine, manifest, snapshots
 from app.sync.storage import Limits, Storage, SyncError
 
@@ -52,17 +53,24 @@ def audit(db, scan):
 def schedule(db, repo, branch, snapshot, trigger):
     """Called with the repository row locked, inside the caller's transaction."""
     cfg = Settings()
+    if trigger in ("PUSH", "PERIODIC") and not cfg.assessment_continuous:
+        return None
     if not evidence.configured(cfg):
         return None
     previous = db.scalar(
         select(Scan).where(
             Scan.branch_id == branch.id,
             Scan.commit_id == snapshot.commit_id,
-            Scan.review_due_at.is_not(None),
+            or_(
+                Scan.review_due_at.is_not(None),
+                (Scan.trigger == "PUSH") & (trigger == "PUSH"),
+            ),
             Scan.coverage_details["version"].as_integer() == branch.version,
         )
     )
     if previous:
+        if trigger == "MANUAL" and previous.trigger == "PUSH":
+            raise HTTPException(409)
         return previous
     scan = Scan(
         repository_id=repo.id,
@@ -75,6 +83,10 @@ def schedule(db, repo, branch, snapshot, trigger):
         review_due_at=datetime.now(UTC),
         coverage_details={
             "sha": snapshot.sha,
+            "baseline_scan": str(branch.baseline_scan_id)
+            if branch.baseline_scan_id
+            else None,
+            "signer": continuous.signer(cfg),
             "snapshot": snapshot.digest,
             "version": branch.version,
             "policy": cfg.assessment_policy_digest,
@@ -154,8 +166,52 @@ def findings(db, user, sid, limit, offset):
     )
 
 
-class Stale(Exception):
-    pass
+def refresh_due():
+    """Offer at most 20 full refreshes per tick, serialized with sync and manual work."""
+    cfg = Settings()
+    if not cfg.assessment_continuous or not evidence.configured(cfg):
+        return
+    now = datetime.now(UTC)
+    recent = (
+        select(Scan.id)
+        .where(
+            Scan.branch_id == RepositoryBranch.id,
+            or_(
+                Scan.review_due_at.is_not(None),
+                (Scan.trigger == "PERIODIC")
+                & (Scan.created_at > now - timedelta(days=1)),
+                (Scan.scan_type == ScanType.FULL)
+                & Scan.eligible_id.is_not(None)
+                & (
+                    Scan.completed_at
+                    > now - timedelta(days=cfg.assessment_full_refresh_days)
+                ),
+            ),
+        )
+        .exists()
+    )
+    due = (
+        active_connections()
+        .add_columns(RepositorySnapshot)
+        .join_from(
+            RepositoryBranch,
+            RepositorySnapshot,
+            RepositorySnapshot.commit_id == RepositoryBranch.latest_commit_id,
+        )
+        .where(
+            RepositoryBranch.baseline_scan_id.is_not(None),
+            RepositoryBranch.missing.is_(False),
+            RepositoryBranch.observed_sha == RepositorySnapshot.sha,
+            RepositorySnapshot.status == "AVAILABLE",
+            ~recent,
+        )
+        .order_by(RepositoryBranch.id)
+        .limit(20)
+        .with_for_update(of=Repository, skip_locked=True)
+    )
+    with session() as db, db.begin():
+        for repo, branch, _, snapshot in db.execute(due):
+            schedule(db, repo, branch, snapshot, "PERIODIC")
 
 
 def context(db, scan, lock=False):
@@ -174,6 +230,10 @@ def context(db, scan, lock=False):
         or repo.connected_at.isoformat() != meta["connection"]
         or repo.installation_id != meta["installation"]
         or branch.version != meta["version"]
+        or (
+            meta.get("baseline_scan") is not None
+            and str(branch.baseline_scan_id) != meta["baseline_scan"]
+        )
         or branch.latest_commit_id != scan.commit_id
         or branch.missing
         or branch.observed_sha != meta["sha"]
@@ -194,7 +254,7 @@ def claim(db, cfg):
     now = datetime.now(UTC)
     scan = db.scalar(
         select(Scan)
-        .where(Scan.review_due_at <= now, Scan.scan_type == "FULL")
+        .where(Scan.review_due_at <= now)
         .order_by(Scan.review_due_at, Scan.id)
         .limit(1)
         .with_for_update(skip_locked=True)
@@ -208,6 +268,9 @@ def claim(db, cfg):
         context(db, scan)
     except Stale:
         finish(db, scan, ScanStatus.CANCELLED, "stale_or_revoked")
+        return None
+    if scan.trigger in ("PUSH", "PERIODIC") and not cfg.assessment_continuous:
+        finish(db, scan, ScanStatus.CANCELLED, "continuous_disabled")
         return None
     if scan.created_at < now - timedelta(hours=24):
         finish(db, scan, ScanStatus.FAILED, "evidence_expired")
@@ -236,6 +299,23 @@ def persist(db, scan, files, results):
     except SyncError:
         raise Stale from None
     if files:
+        impact = scan.coverage_details.get("impact", {})
+        roots = evidence.scope(OSV, files)
+
+        def reason(path):
+            if scan.scan_type == ScanType.INCREMENTAL:
+                if {"added", "modified", "renamed"}.intersection(impact.get(path, [])):
+                    return "DIRECT"
+                if path in impact:
+                    return "DEPENDENCY"
+                # Whole-manifest and whole-snapshot inputs still require fresh evidence.
+                return "CONFIGURATION" if path in roots else "FULL_FALLBACK"
+            return (
+                "FULL_FALLBACK"
+                if scan.trigger in ("PUSH", "FULL_FALLBACK")
+                else "INITIAL_FULL"
+            )
+
         db.execute(
             insert(ScanTarget),
             [
@@ -243,9 +323,9 @@ def persist(db, scan, files, results):
                     "scan_id": scan.id,
                     "commit_id": scan.commit_id,
                     "file_id": fid,
-                    "reason": "INITIAL_FULL",
+                    "reason": reason(path),
                 }
-                for fid in file_ids.values()
+                for path, fid in file_ids.items()
             ],
         )
     keys = {
@@ -310,6 +390,10 @@ def publish(db, scan, files, results, limited):
     db.refresh(scan, with_for_update=True)
     if scan.status != ScanStatus.RUNNING:
         raise Stale
+    if scan.scan_type == ScanType.INCREMENTAL and datetime.now(
+        UTC
+    ) >= datetime.fromisoformat(scan.coverage_details["refresh_at"]):
+        raise continuous.FullRequired({"full_refresh_due"})
     persist(db, scan, files, results)
     complete = (
         not limited
@@ -334,6 +418,10 @@ def publish(db, scan, files, results, limited):
 
 def review(db, scan, cfg):
     bundle, packet_digest = evidence.read(cfg, scan)
+    if scan.coverage_details.get("signer", continuous.signer(cfg)) != continuous.signer(
+        cfg
+    ):
+        raise Stale
     repo, branch, user = context(db, scan)
     snapshot = db.scalars(
         select(RepositorySnapshot).where(RepositorySnapshot.commit_id == scan.commit_id)
@@ -344,9 +432,13 @@ def review(db, scan, cfg):
     db.commit()
     with snapshots.reader(storage, snapshot) as root:
         files = manifest.inventory(root, storage.limits)
+        if scan.trigger == "PUSH":
+            continuous.validate(db, scan, bundle, cfg, files)
         gaps = evidence.limitations(snapshot.inventory, files)
         limited = bool(gaps)
-        reviewer = evidence.Review(bundle, files)
+        reviewer = evidence.Review(
+            bundle, files, carried=scan.coverage_details.get("carried", ())
+        )
         results = []
         tools = {}
         for tool in TOOLS:
@@ -359,6 +451,7 @@ def review(db, scan, cfg):
                 "artifact": tool.sha256,
                 "requested": len(result.requested),
                 "confirmed": len(result.confirmed),
+                "carried": len(bundle.carried_hashes) if tool == SEMGREP else 0,
                 "excluded": len(result.excluded),
                 "observations": len(result.observations),
                 "review_ms": result.elapsed_ms,
@@ -371,6 +464,7 @@ def review(db, scan, cfg):
                 "limited": limited,
                 "limitations": gaps,
                 "packet_digest": packet_digest,
+                "detectors": continuous.detectors(bundle),
             }
             db.commit()
         _, _, head = engine.grant(db, user, repo, branch)
@@ -391,6 +485,9 @@ def poll():
         try:
             review(db, scan, cfg)
             return
+        except continuous.FullRequired as exc:
+            reason = "full_review_required"
+            fallback = exc.reasons
         except Failure as exc:
             reason = "github_unavailable" if exc.status == 503 else "stale_or_revoked"
         except Stale:
@@ -412,4 +509,20 @@ def poll():
                 else ScanStatus.FAILED,
                 reason,
             )
+            if reason == "full_review_required":
+                scan.coverage_details = {**scan.coverage_details, "fallback": fallback}
+                db.flush()
+                try:
+                    repo, branch, _ = context(db, scan, True)
+                except Stale:
+                    pass
+                else:
+                    snapshot = db.scalar(
+                        select(RepositorySnapshot).where(
+                            RepositorySnapshot.commit_id == scan.commit_id,
+                            RepositorySnapshot.status == "AVAILABLE",
+                        )
+                    )
+                    if snapshot:
+                        schedule(db, repo, branch, snapshot, "FULL_FALLBACK")
         db.commit()

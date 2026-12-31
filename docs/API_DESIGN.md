@@ -66,9 +66,11 @@ See [synchronization API](REPOSITORY_SYNC.md#api) for asynchronous requests, job
 
 All endpoints require an active owner bearer session. Inaccessible resources return 404. See the [evidence contract](FULL_ASSESSMENT.md#evidence-contract). Reports are supplied independently of the API.
 
+[Continuous reviews](CONTINUOUS_REVIEW.md) use these same endpoints. PUSH is provisionally FULL until reuse checks succeed. The scan exposes base_commit_id for incremental attempts. coverage_details may include baseline_scan, ancestry, changes (a count), graph availability and fallback codes. Per-tool carried counts are separate from fresh confirmed units. A failed full_review_required attempt can be followed by a distinct FULL_FALLBACK ID. Poll the history to locate that attempt. No HTTP evidence submission is supported.
+
 | Method and path | Response |
 |---|---|
-| POST /api/v1/repositories/{repository_id}/scans | 202 for a new or matching pending FULL review. Only optional JSON field is branch, defaulting to the default branch. 409 if no eligible synchronized head, 503 if disabled. Ten requests per user per fixed minute |
+| POST /api/v1/repositories/{repository_id}/scans | 202 for a new or matching pending FULL review. Only optional JSON field is branch, defaulting to the default branch. 409 if no eligible synchronized head or a PUSH attempt is pending, 503 if disabled. Ten requests per user per fixed minute |
 | GET /api/v1/repositories/{repository_id}/scans | Newest attempts first |
 | GET /api/v1/scans/{scan_id} | Revision and IDs, status, timestamps, duration, failure code, coverage and per-tool progress. review_ms measures report handling only |
 | GET /api/v1/scans/{scan_id}/findings | Occurrences with path, location, detector group, validation and optional severity. No report text. Check coverage even for empty lists |

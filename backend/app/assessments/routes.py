@@ -16,7 +16,7 @@ from app.schemas import Input
 from app.sync.jobs import history
 from app.sync.routes import Limit, Offset
 
-router = APIRouter(tags=["Full assessments"])
+router = APIRouter(tags=["Assessments"])
 
 
 class RequestReview(Input):
@@ -29,6 +29,7 @@ class Progress(BaseModel):
     version: str
     requested: int
     confirmed: int
+    carried: int = 0
     excluded: int
     observations: int
     review_ms: int
@@ -39,6 +40,10 @@ class Details(BaseModel):
     sha: str | None = None
     snapshot: str | None = None
     policy: str | None = None
+    baseline_scan: UUID | None = None
+    ancestry: str | None = None
+    changes: int | None = None
+    fallback: list[str] = []
     graph: bool = False
     limited: bool | None = None
     limitations: list[str] = []
@@ -50,6 +55,7 @@ class ScanView(BaseModel):
     repository_id: UUID
     branch_id: UUID
     commit_id: UUID
+    base_commit_id: UUID | None = None
     scan_type: ScanType
     status: ScanStatus
     trigger: str

@@ -114,3 +114,7 @@ The [scanner lab](docs/SCANNER_ARCHITECTURE.md#reproduce-the-six-cli-checks) run
 ## Phase 10 change impact
 
 From backend run `uv run python -m app.impact "$BRANCH_ID"` on the restricted worker after graph preparation. The [impact review guide](docs/CHANGE_IMPACT.md) explains the Git comparison, optional file-local policy digest, fallback reasons and private JSON format. This command only records file changes and proposes review inventories.
+
+## Phase 11 continuous evidence review
+
+[Push-triggered review](docs/CONTINUOUS_REVIEW.md) is disabled by default. It reuses the signed report inbox and baseline worker, checks unchanged file evidence against the trusted branch version and schedules periodic full refreshes. The reviewer supplies existing reports independently. No scanner runs on connected repositories.

@@ -65,3 +65,7 @@ Follow docs/IMPORT_GRAPHS.md. Treat imports as possible file dependencies and re
 ## Change impact
 
 Use the [impact review contract](docs/CHANGE_IMPACT.md). Compare the branch's eligible scan to the synchronized target. Keep exact commit pairs, both rename paths, historical reverse edges and per-tool fallback reasons. Never promote a review inventory to executed coverage or close findings from a diff.
+
+## Continuous evidence review
+
+Follow [continuous review](docs/CONTINUOUS_REVIEW.md). Keep automatic review opt-in and independent of the fixture lab. Bind reuse to the signed baseline, exact unchanged hashes and approved file-local policy. Distinguish fresh confirmation from carried evidence. Incremental attempts never renew the full-review deadline. Preserve unobserved findings and test failure, replay, supersession and fallback paths.

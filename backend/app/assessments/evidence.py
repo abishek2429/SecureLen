@@ -11,6 +11,7 @@ from uuid import UUID
 from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PublicKey
 from pydantic import BaseModel, ConfigDict, Field
 
+from app.graph.analysis import language
 from app.scanners.adapter import Adapter
 from app.scanners.contracts import (
     GITLEAKS,
@@ -50,6 +51,8 @@ class Bundle(Record):
     snapshot: str
     policy: str
     reports: dict[str, Report]
+    baseline_scan: UUID | None = None
+    carried_hashes: dict[str, str] = Field(default_factory=dict, max_length=20000)
 
 
 def configured(cfg):
@@ -87,7 +90,15 @@ def read(cfg, scan):
     bundle = Bundle.model_validate_json(packet[64:])
     meta = scan.coverage_details
     if (
-        bundle.scan != scan.id
+        bool(bundle.carried_hashes) != (bundle.baseline_scan is not None)
+        or (
+            bundle.baseline_scan is not None
+            and (
+                scan.trigger != "PUSH"
+                or str(bundle.baseline_scan) != meta.get("baseline_scan")
+            )
+        )
+        or bundle.scan != scan.id
         or bundle.branch != scan.branch_id
         or bundle.repository != scan.repository_id
         or bundle.commit != meta["sha"]
@@ -118,6 +129,8 @@ def limitations(inventory, files):
         reasons.append("incomplete_snapshot")
     if inventory["features"].get("binary"):
         reasons.append("binary_content")
+    if any(language(path) for path in set(files) - scope(SEMGREP, files)):
+        reasons.append("unsupported_source_type")
     # The pinned decoder accepts PyPI requirements only.
     other = {
         "pyproject.toml",
@@ -149,7 +162,8 @@ def limitations(inventory, files):
 class Review:
     """Offline adapter transport. No command, URL or executable is accepted."""
 
-    def __init__(self, bundle, files):
+    def __init__(self, bundle, files, *, carried=()):
+        self.carried = carried
         self.bundle = bundle
         self.files = files
 
@@ -158,6 +172,8 @@ class Review:
             return None
         report = self.bundle.reports[tool.name]
         requested = scope(tool, self.files)
+        if tool == SEMGREP:
+            requested.difference_update(self.carried)
         excluded = set(report.exclusions)
         if not excluded.issubset(requested) or {
             "fixture-marker",
