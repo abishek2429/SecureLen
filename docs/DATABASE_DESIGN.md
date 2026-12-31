@@ -104,3 +104,7 @@ Scanner coverage details include branch version, policy and snapshot digests, to
 ## Import graphs
 
 Revision b73e0126ca42 adds import_graphs with one immutable record per commit and extractor version, including snapshot digest, parser input count and JSONB location diagnostics. Existing source_files supply nodes. Optional graph_id and source_line on code_relationships preserve older records. A composite foreign key ties graph and endpoints to the same commit. Graph edges require IMPORTS and a positive line number. Existing forward and reverse commit indexes remain applicable. [Backfill](IMPORT_GRAPHS.md) is independent of scan history. The scan's original graph flag still describes the evidence at review time. Downgrade discards new graph records and their edges only. Back up first and test only on disposable databases.
+
+## File change history
+
+Prompt 10 reuses code_changes and the revision pair index. The [comparison service](CHANGE_IMPACT.md) serializes writes under the repository row lock, reuses identical metadata for an immutable commit pair across branches and rejects conflicting rows. Branch-specific findings and review selections stay separate. Empty comparisons create no rows. File-only comparisons leave line_ranges null. No new migration or scan target writes are required.

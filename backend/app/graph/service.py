@@ -66,7 +66,7 @@ def context(db, branch_id, *, lock=False):
     return repo, branch, user, stamp
 
 
-def revisions(db, branch):
+def revisions(db, branch, *, allow_missing_baseline=False):
     refs = {}
     baseline = (
         db.get(Scan, branch.baseline_scan_id) if branch.baseline_scan_id else None
@@ -83,6 +83,8 @@ def revisions(db, branch):
             )
         )
         if snapshot is None or snapshot.status == "INVALID":
+            if name == "baseline" and allow_missing_baseline:
+                continue
             raise SyncError("snapshot_unavailable")
         if name == "baseline":
             expected = (baseline.coverage_details or {}).get("snapshot")

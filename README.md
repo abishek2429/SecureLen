@@ -110,3 +110,7 @@ The [scanner lab](docs/SCANNER_ARCHITECTURE.md#reproduce-the-six-cli-checks) run
 ## Phase 9 import graphs
 
 [Build and query commit-specific import graphs](docs/IMPORT_GRAPHS.md) for the synchronized head and existing trusted baseline. Use migration b73e0126ca42 and the restricted operator command. Graph generation is on demand.
+
+## Phase 10 change impact
+
+From backend run `uv run python -m app.impact "$BRANCH_ID"` on the restricted worker after graph preparation. The [impact review guide](docs/CHANGE_IMPACT.md) explains the Git comparison, optional file-local policy digest, fallback reasons and private JSON format. This command only records file changes and proposes review inventories.

@@ -61,3 +61,7 @@ Keep the reviewer private key outside SecureLen. Bind already redacted evidence 
 ## Import graphs
 
 Follow docs/IMPORT_GRAPHS.md. Treat imports as possible file dependencies and retain explicit gaps. Use the shared manifest and a leased snapshot, preserve historical graph versions and bump the extractor version on semantic changes. Never load submitted configuration, resolve via host packages or infer assessment coverage from a graph.
+
+## Change impact
+
+Use the [impact review contract](docs/CHANGE_IMPACT.md). Compare the branch's eligible scan to the synchronized target. Keep exact commit pairs, both rename paths, historical reverse edges and per-tool fallback reasons. Never promote a review inventory to executed coverage or close findings from a diff.

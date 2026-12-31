@@ -115,3 +115,7 @@ Checked 2026-12-31 for CPython 3.12 on Linux x86-64. Exact versions and SHA-256 
 | [tree-sitter-typescript 0.23.2](https://github.com/tree-sitter/tree-sitter-typescript/tree/v0.23.2) | TS and TSX grammars, MIT | ABI 14, no PyPI attestation available |
 
 PyPI vulnerability metadata and the four upstream GitHub repository advisory lists returned no entries on review. OSV queries returned HTTP 403. Recheck OSV, upstream changes and native artifact provenance before operational use. The backend maintainer should review quarterly and on advisories, repeat malformed-input and graph regressions on pin changes and retain the prior compatible lock. Other platforms have not been tested.
+
+## Prompt 10 comparison
+
+Verified locally on 2026-12-31 with the existing Git 2.56.1 CLI and NetworkX 3.7 pin above. [Comparison design](OPEN_SOURCE_STRATEGY.md#prompt-10-change-impact) uses existing public interfaces. No new dependency, rule set or data feed.

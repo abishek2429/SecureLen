@@ -52,6 +52,8 @@ Track requested, executed, excluded, unsupported, failed and carried-forward uni
 | OSV-Scanner | All supported dependency roots and lockfiles | Re-evaluate entire affected workspaces, including inherited manifests. Schedule intelligence refreshes even on unchanged code. Record offline database age |
 | ZAP | Separate approved isolated lab plan in 15 | Scope by explicit application and environment approval, never automatically derive a live target from code or URLs |
 
+The [Prompt 10 comparison](CHANGE_IMPACT.md) can propose evidence review inventories for the current snapshot. These estimates carry no proof of execution. Only file-local static evidence can receive a narrower proposal. The other two adapters retain whole-snapshot and whole-manifest scope.
+
 ## Publication invariant
 
 After authorized synchronization, first assess all supported inputs, retain findings and evidence and establish a branch-specific baseline only after policy checks. Persist dependency representation when 09 is available. Until then prohibit graph-based narrowing. Backfill or rebuild earlier graphs before incremental use.

@@ -264,6 +264,23 @@ class Git:
             "committed_at": datetime.fromtimestamp(int(committed), UTC),
         }, parent_ids
 
+    def diff_status(self, base, target):
+        """Machine-readable paths only. Bound Git's inexact rename search."""
+        return self._run(
+            "diff",
+            "--name-status",
+            "-z",
+            "--no-ext-diff",
+            "--no-textconv",
+            "--find-renames=50%",
+            "-l200",
+            "--ignore-submodules=none",
+            sha(base),
+            sha(target),
+            "--",
+            limit=min(32 * 1024**2, self.limits.temp_bytes),
+        )[0]
+
     def tree(self, oid):
         return self._run(
             "ls-tree",

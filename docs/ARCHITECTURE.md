@@ -18,8 +18,8 @@ These are logical responsibilities within a modular monolith. Reuse existing bac
 | baseline | Baseline Analysis owns complete revision manifests, coverage and atomic publication. |
 | graph/extract and graph/analysis | Extract file imports and diagnostics using Python ast and Tree-sitter within resource limits. |
 | graph/service | Persist [versioned import graphs](IMPORT_GRAPHS.md) for synchronized and trusted revisions. Query reverse file dependencies with NetworkX. |
-| changes | Change Detection compares revisions and reports additions, edits, renames and removals. |
-| impact | Impact Analysis returns affected units, uncertainty and reasons for widening scope. |
+| impact/changes and sync/git | Compare exact trees and validate additions, edits, renames and removals. |
+| impact/service and impact/scope | Record commit-pair changes and produce [private review inventories](CHANGE_IMPACT.md) with per-tool exclusions and reasons for widening scope. |
 | orchestration | Incremental Scan Orchestrator selects full or targeted jobs, coordinates retries and records scope and timing. |
 | red_team | Red Team owns the future authorization gate for isolated validation and evidence provenance. |
 | blue_team | Blue Team reviews evidence, prioritizes remediation and tracks verification status. |
@@ -44,6 +44,8 @@ Keep the latest observed GitHub head, synchronized revision, last attempted targ
 4. Publish the graph, revision and finding state together only after required work succeeds. Preserve incomplete attempts separately.
 
 ## Subsequent pushes
+
+Push synchronization, graph preparation and change comparison are currently separate operations. Prompt 10 reads two persisted file import graphs. Symbol-level impact, automatic orchestration and publication of incremental results remain future work.
 
 1. Authenticate and deduplicate delivery. Recheck each monitored connection and synchronize the exact target. Compare the last successful baseline for that repository and branch with the pinned new head, accounting for missed pushes.
 2. Diff both trees. Use old edges to locate consumers of removed symbols. Reparse changed units and update edges. Follow reverse dependencies transitively across both graph versions, including cycles only once.

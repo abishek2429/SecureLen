@@ -26,6 +26,7 @@ class Settings(BaseSettings):
     task_timeout: int = Field(default=120, ge=10)
     assessment_public_key: str = ""
     assessment_policy_digest: str = ""
+    assessment_file_local_policy_digest: str = ""
     assessment_inbox: str = ""
 
     @model_validator(mode="after")

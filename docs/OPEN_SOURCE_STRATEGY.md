@@ -63,3 +63,7 @@ Reuse the installed cryptography Ed25519 verifier, Pydantic report adapters, sna
 ## Prompt 09 import analysis
 
 Reuse Python ast, [pinned Tree-sitter bindings and two grammars](THIRD_PARTY_COMPONENTS.md#prompt-09-import-graph-dependencies), NetworkX and the existing manifest and relationship tables. Direct grammar bindings operate on bytes without loading submitted packages or configuration. The adapter only maps supported import syntax to candidate paths in a fixed manifest. Leave ambiguous or unsupported decisions explicit. Defer dependency-cruiser until package-resolution coverage justifies an additional Node runtime and filesystem policy on workers. Grimp still assumes importable package layouts. See [supported relationships](IMPORT_GRAPHS.md#coverage). Version changes create a separate graph and require backfill. The prior lock and extractor can still read their own graphs.
+
+## Prompt 10 change impact
+
+Reuse the restricted [Git diff](https://git-scm.com/docs/git-diff) adapter for machine-readable rename detection, existing revision and evidence contracts and NetworkX [multi-source breadth-first layers](https://networkx.org/documentation/stable/reference/algorithms/generated/networkx.algorithms.traversal.breadth_first_search.bfs_layers.html). Another Git binding would duplicate the cache and process controls. A graph server would add an unnecessary trust boundary. SecureLen owns the [review policy](CHANGE_IMPACT.md), branch fencing and mapping of historical paths. No additional dependencies.

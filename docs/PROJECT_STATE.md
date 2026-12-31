@@ -1,7 +1,7 @@
 # SecureLen project state
 
-- **Current and last completed** — Prompt 09 [commit-specific import graphs](IMPORT_GRAPHS.md), verified locally.
-- **Next** — Prompt 10 change detection and dependency impact. Preserve graph gaps and keep historical revisions distinct.
+- **Current and last completed** — Prompt 10 [change detection and impact review](CHANGE_IMPACT.md), verified locally.
+- **Next** — Prompt 11 incremental orchestration. Account for the outstanding Prompt 08 dependency. Review inventories are advisory and cannot certify executed coverage.
 - **Outstanding** — Prompt 08 remains partial. Signed evidence review and baseline publication are verified locally. Automatic scanner execution on connected repositories is not implemented. No production evidence producer or live GitHub assessment was verified.
 
 ## Working foundation
@@ -13,6 +13,7 @@
 - 07 verified [adapter contracts and CLI fixtures](SCANNER_ARCHITECTURE.md) for Semgrep CE 1.190.0, Gitleaks 8.30.1 and OSV-Scanner 2.8.1. Only the test suite has an executable runner. No dashboard.
 - 08 adds [review of existing signed evidence](FULL_ASSESSMENT.md) after synchronization, a dedicated Celery queue, owner-only status and findings, and guarded branch publication. Configure migration f6c82112c982, reviewer public key, policy digest, private inbox and Beat. No signing key belongs in SecureLen.
 - 09 adds migration b73e0126ca42 and a trusted operator command to prepare or query the synchronized revision and backfill an existing eligible baseline. It reuses the signed review and sync contracts without requiring automatic scanning. No graph operation advances trust. See [component pins](THIRD_PARTY_COMPONENTS.md#prompt-09-import-graph-dependencies) and [parser isolation requirements](SECURITY_MODEL.md#static-import-analysis).
+- 10 adds an operator-only comparison between the trusted scan and synchronized head. Git supplies exact tree differences and NetworkX supplies import traversal. No new dependencies or migration. File-local review is opt-in by approved policy digest. No automatic job dispatch, scanner execution or trust updates.
 
 ## Decisions and blockers
 
@@ -22,10 +23,10 @@ Live private GitHub and webhook verification requires an authorized App, test re
 
 ## Latest local checks
 
-2026-12-31 for Prompt 09. From the repository root source `scripts/workspace-cache.sh` if needed.
+2026-12-31 for Prompt 10. From the repository root source `scripts/workspace-cache.sh` if needed.
 
-- backend — `uv lock --check`, `uv run ruff check` and `uv run ruff format --check` passed. With SECURELEN_TEST_POSTGRES=1, `uv run pytest -q tests/test_graph.py` passed 10 and `uv run pytest -q tests/test_database.py` passed six including the migration round trip. GitHub was mocked. The graph tests used local Git histories, synthetic signed evidence and disposable services.
-- Regression — `SECURELEN_TEST_POSTGRES=1 SECURELEN_TEST_SCANNER_ARTIFACTS=/tmp/sl07 uv run pytest -q` passed all 112 tests including the six [CLI lab cases](SCANNER_ARCHITECTURE.md#reproduce-the-six-cli-checks). Substitute the verified artifact directory on your machine.
-- Local source check — the extractor processed SecureLen's 38 backend application Python files with 144 distinct import edges and 232 gap locations, including external imports. It found both local importers of App.tsx in frontend/src. No scanner or live GitHub access was used for this check.
+- backend — `uv lock --check`, `uv run ruff check` and `uv run ruff format --check` passed. `uv run pytest -q tests/test_storage.py` passed six tests and `SECURELEN_TEST_POSTGRES=1 uv run pytest -q tests/test_impact.py` passed 18. Local Git histories, synthetic signed reports, mocked GitHub and disposable services exercised branch comparison. The mixed-change fixture selected six of 20 supported source paths for review. No scanner recall or speedup was measured.
+- Regression — `SECURELEN_TEST_POSTGRES=1 SECURELEN_TEST_SCANNER_ARTIFACTS=/tmp/sl07 uv run pytest -q` passed all 130 tests including the six [CLI lab cases](SCANNER_ARCHITECTURE.md#reproduce-the-six-cli-checks). Substitute the verified artifact directory on your machine.
+- Additional local check — deleting one node of a synthetic 20,000-node import cycle returned all 19,999 survivors and triggered full review.
 - frontend — `npm test` passed one test. `npm run lint` and `npm run build` passed.
 - Root — `python scripts/check-skills.py` discovered all 23 repository skills with an isolated Codex home.

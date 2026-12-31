@@ -28,6 +28,42 @@ def clear_staging(storage):
         shutil.rmtree(item)
 
 
+def cache_identity(external):
+    return f"github:{int(external)}\n".encode()
+
+
+def checked_cache(storage, external):
+    """Validate under a reader or writer lease. Only writers may quarantine."""
+    limits = storage.limits
+    path = storage.cache
+    if path.is_symlink() or not path.is_dir():
+        raise SyncError("unsafe_storage")
+    marker = cache_identity(external)
+    directory(path)
+    usage(path, limits.cache_bytes)
+    if (
+        (path / "identity").stat().st_size != len(marker)
+        or (path / "config").stat().st_size != len(CONFIG)
+        or (path / "identity").read_bytes() != marker
+        or (path / "config").read_bytes() != CONFIG
+        or any(
+            (path / p).exists()
+            for p in (
+                "objects/info/alternates",
+                "objects/info/http-alternates",
+                "shallow",
+                "commondir",
+                "config.worktree",
+                "info/grafts",
+            )
+        )
+    ):
+        raise SyncError("cache_corrupt")
+    git = Git(path, limits)
+    git.check()
+    return git
+
+
 def cache(
     storage,
     external,
@@ -42,33 +78,12 @@ def cache(
 ):
     limits = storage.limits
     path = storage.cache
-    marker = f"github:{int(external)}\n".encode()
     if path.is_symlink():
         raise SyncError("unsafe_storage")
     initial = not path.exists()
     if not initial:
         try:
-            directory(path)
-            usage(path, limits.cache_bytes)
-            if (
-                (path / "identity").stat().st_size != len(marker)
-                or (path / "config").stat().st_size != len(CONFIG)
-                or (path / "identity").read_bytes() != marker
-                or (path / "config").read_bytes() != CONFIG
-                or any(
-                    (path / p).exists()
-                    for p in (
-                        "objects/info/alternates",
-                        "objects/info/http-alternates",
-                        "shallow",
-                        "commondir",
-                        "config.worktree",
-                        "info/grafts",
-                    )
-                )
-            ):
-                raise SyncError("cache_corrupt")
-            Git(path, limits).check()
+            checked_cache(storage, external)
         except (SyncError, FileNotFoundError) as exc:
             if isinstance(exc, SyncError) and exc.code in (
                 "resource_limit",
@@ -88,7 +103,7 @@ def cache(
         if initial:
             git.init()
             (stage / "config").write_bytes(CONFIG)
-            (stage / "identity").write_bytes(marker)
+            (stage / "identity").write_bytes(cache_identity(external))
         try:
             head = git.fetch(owner, name, branch, token)
         except SyncError as exc:
