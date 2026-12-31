@@ -8,6 +8,7 @@ from app.blue_team.routes import router as blue_team
 from app.config import Settings, configure_logging
 from app.github import routes as github
 from app.github.webhooks import router as webhooks
+from app.intelligence.routes import router as remediation
 from app.red_team.routes import router as red_team
 from app.schemas import Error
 from app.security import ERRORS, EXCEPTIONS, SecurityMiddleware, handle
@@ -53,6 +54,7 @@ def create_app():
         assessments,
         red_team,
         blue_team,
+        remediation,
     ):
         app.include_router(
             router,

@@ -104,4 +104,15 @@ All endpoints require an active owner bearer session. Foreign, archived and miss
 | POST /api/v1/blue-team/remediations/{remediation_id}/verify | Verify remediation against a complete covering scan (`VERIFIED` if absent, `FAILED` and reopen if still observed) |
 | GET /api/v1/blue-team/repositories/{repository_id}/export/defectdojo | Read-only one-way JSON export isolated by `branch_id` and `tool` with `close_old_findings: false` (no outbound HTTP) |
 
+## Remediation guidance and fix verification
+
+All endpoints require an active owner bearer session. Foreign, archived and missing resources return `404`. See [remediation and verification](REMEDIATION.md).
+
+| Method and path | Response |
+|---|---|
+| GET /api/v1/remediation/findings/{vulnerability_id}/guidance | 200 offline playbook guidance (`ai_used: false`). Works without AI configuration |
+| POST /api/v1/remediation/findings/{vulnerability_id}/suggest | 201 `PENDING` `AI_ASSISTED` remediation (`auto_applied: false`) requiring `AI_REMEDIATION_ENABLED=true`, matching `policy_digest`, explicit `external_code_consent` for any `snippet`, redaction and grounded `evidence_references`. Default provider returns `503` |
+| POST /api/v1/remediation/findings/{vulnerability_id}/verify | 200 offline scoped retest (`VERIFIED_FIXED`, `STILL_PRESENT`, `INCONCLUSIVE`) with explicit check flags (`ai_used: false`) |
+
+
 

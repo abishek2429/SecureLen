@@ -22,6 +22,7 @@ RemediationSource = Literal[
     "OSV_ADVISORY",
     "INTERNAL_PLAYBOOK",
     "RED_TEAM_REVIEW",
+    "AI_ASSISTED",
 ]
 
 ADVISORY_RE = re.compile(r"^(?:OSV|GHSA|PYSEC|CVE|RUSTSEC)-[A-Za-z0-9._-]{4,64}$")

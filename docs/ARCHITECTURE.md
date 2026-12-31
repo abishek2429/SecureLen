@@ -23,7 +23,7 @@ These are logical responsibilities within a modular monolith. Reuse existing bac
 | assessments/service and assessments/continuous | Queue [signed reviews](CONTINUOUS_REVIEW.md), verify incremental evidence reuse and schedule periodic full renewal. |
 | red_team | Approval-gated [evidence review and import-graph candidate tracing](RED_TEAM.md) with audit logs and no unrestricted agent or dynamic actions. |
 | blue_team | Coverage-aware [vulnerability lifecycle, deterministic priorities, occurrence-linked remediations, offline OSV linking and one-way DefectDojo export](BLUE_TEAM.md). |
-| intelligence and verification | Optional provider-independent structured remediation uses minimized evidence. Separate retests verify fixes without requiring a model. |
+| intelligence and verification | Offline [remediation playbooks, opt-in grounded AI suggestions behind `IntelligenceProvider` and scoped fix retest verification](REMEDIATION.md). No automatic patching. |
 | tests and benchmarks | Reproduce histories and evaluate actual coverage using the [comparison protocol](PROJECT_SCOPE.md#comparison-protocol). |
 | reporting | Reporting and Notification renders approved records and delivers updates to permitted recipients. |
 | api and frontend | API and Dashboard accept requests and display persisted state. Routes delegate decisions to application services. |
