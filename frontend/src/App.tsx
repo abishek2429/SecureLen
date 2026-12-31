@@ -352,9 +352,12 @@ export default function App() {
 		}
 	}
 
-	async function openFinding(vulnId: string) {
+	async function openFinding(
+		vulnId: string,
+		result: FixVerifyResponse | null = null,
+	) {
 		setDrawerError(null);
-		setVerifyResult(null);
+		setVerifyResult(result);
 		try {
 			const [detail, guide] = await Promise.all([
 				api.findingDetail(vulnId),
@@ -809,6 +812,7 @@ export default function App() {
 						)}
 						{activeFinding ? (
 							<FindingDrawer
+								key={activeFinding.id}
 								finding={activeFinding}
 								guidance={guidance}
 								scans={scans}
@@ -867,14 +871,14 @@ export default function App() {
 									setBusy(true);
 									setDrawerError(null);
 									try {
+										setVerifyResult(null);
 										const res = await api.verifyFix(activeFinding.id, {
 											verification_scan_id: scanId,
 											remediation_id: remId || null,
 											resolve_if_verified: resolve,
 											note,
 										});
-										setVerifyResult(res);
-										await openFinding(activeFinding.id);
+										await openFinding(activeFinding.id, res);
 										await loadRepoData(selectedRepoId);
 									} catch (err) {
 										setDrawerError(

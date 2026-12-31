@@ -37,8 +37,7 @@ DATA = {"demo.py": b"pass\n", "source": b"first", "requirements.txt": b"example=
 CANARY = "never-store-this-marker"
 
 
-@pytest.fixture
-async def queued(client, setup, tmp_path, monkeypatch, remote, fake):
+def evidence_files(tmp_path, monkeypatch, remote, fake):
     key = Ed25519PrivateKey.generate()
     inbox = tmp_path / "inbox"
     inbox.mkdir(mode=0o700)
@@ -50,6 +49,12 @@ async def queued(client, setup, tmp_path, monkeypatch, remote, fake):
     for path, contents in DATA.items():
         (remote / path).write_bytes(contents)
     fake.sha = commit(remote)
+    return key, inbox
+
+
+@pytest.fixture
+async def queued(client, setup, tmp_path, monkeypatch, remote, fake):
+    key, inbox = evidence_files(tmp_path, monkeypatch, remote, fake)
     url = await connected(client, setup)
     job = await latest(client, url)
     engine.run(job["id"], "INITIAL")

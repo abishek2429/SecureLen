@@ -16,6 +16,31 @@ This report records the Prompt 17 security hardening review, end-to-end verifica
 - [test_e2e_hardening.py](../backend/tests/test_e2e_hardening.py) drives a full owner workflow across PostgreSQL and FastAPI: register/login → create project → baseline Python import graph + signed evidence + OSV finding → Red Team request/approve/execute/verify decision → Blue Team elevated `P1` priority → offline remediation guidance (`ai_used: false`) → remediation record → scoped offline fix retest (`VERIFIED_FIXED` + `RESOLVED`, leaving unaffected OSV finding `OPEN`) → authorized sanitized ZAP lab report import (static baseline untouched) → tenant-isolated summary report → hardening `422` checks → foreign-user `404` across every platform surface.
 - [App.test.tsx](../frontend/src/App.test.tsx) verifies the unauthenticated shell (zero demo stats), all six accessible `StateBanner` states (`loading`, `empty`, `unavailable`, `error`, `partial`, `stale`), `DependencyGraph` (`unavailable`, gaps, truncation, real edges), `ReportPanel` (comparison and limitations), and `isSafeGitHubRedirect`.
 
+## Browser journey
+
+[The Chromium test](../backend/tests/test_browser.py) builds the React app in a temporary directory and mounts it on a test-only FastAPI instance. Uvicorn listens on a random loopback port. The test starts disposable PostgreSQL and Redis containers, applies migrations, uses a temporary Git repository and starts a Celery worker for repository jobs. Run one Docker-backed suite at a time on disk-constrained machines.
+
+Use the [local prerequisites](../README.md#local-setup) plus Git, Docker and a Chromium installation. From the repository root on a POSIX host with a trusted system Chromium, run
+
+```sh
+(cd frontend && npm ci)
+cd backend
+SECURELEN_TEST_POSTGRES=1 SECURELEN_TEST_BROWSER=1 \
+  SECURELEN_CHROMIUM="$(command -v chromium)" \
+  uv run --locked --group browser pytest -q tests/test_browser.py
+```
+
+Alternatively, provision Playwright's matching Chromium with `uv run --locked --group browser playwright install chromium` from `backend` and omit `SECURELEN_CHROMIUM`. The browser needs its platform libraries. Neither Playwright nor a browser is required by the application. Pytest skips this journey unless both opt-in flags are set. A requested run needs the browser group and a working browser.
+
+### What a pass establishes
+
+1. A new user registers, signs in and creates a project. The browser intercepts the GitHub authorization page and sends the actual state back to the local callback. The API uses a mock GitHub transport. Changing the branch clears consent before connection.
+2. The owner sees the queued job before the repository worker starts. A full signed fixture review establishes a baseline. The dashboard shows the commit, complete coverage, a filterable import edge and an approval request created through the review service. The owner denies that request.
+3. The owner records a remediation. The original evidence yields `STILL_PRESENT`. A local commit and duplicate signed push delivery lead to one incremental review. After reload, the old scan yields `INCONCLUSIVE` and leaves the finding open. The current scan yields `VERIFIED_FIXED` and resolves it only with explicit consent.
+4. The test reads both downloaded JSON files, checking the baseline, full and incremental totals, carried coverage, mitigation, export flags and absence of test markers. Logout invalidates refresh. A new account sees no projects, repositories or findings.
+
+The test invokes dispatch, graph preparation and signed evidence polling directly to control timing. It uses ephemeral keys and synthetic reports. This covers the browser and backend integration independently of live GitHub, external scanner execution, Beat scheduling and a deployed Compose stack. Keep the [live verification procedure](GITHUB_INTEGRATION.md#verify-a-designated-test-installation) separate.
+
 ## Reproducible scope-selection benchmark
 
 Run from `backend`:
@@ -38,5 +63,5 @@ Measured overhead on this synthetic corpus: `graph_extraction_both_revisions = 2
 
 - Scope selection was evaluated without running live Semgrep, Gitleaks or OSV-Scanner binaries on connected repositories (the 6 opt-in CLI lab tests were skipped because `SECURELEN_TEST_SCANNER_ARTIFACTS` was absent on this VM).
 - Single-process warm benchmark excludes Git I/O, queue latency, cold parser startup and large-repository scaling.
-- Interactive browser E2E testing against a running Compose stack and live GitHub App / webhook ingress remain open before production claims.
+- The local browser journey leaves deployed Compose routing, live GitHub App authorization and public webhook delivery unverified.
 - Multi-user RBAC (separation of duties), distributed storage locking, production database roles and Redis 7.4 licensing review remain open for Prompt 18.

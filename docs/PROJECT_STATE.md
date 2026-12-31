@@ -1,8 +1,8 @@
 # SecureLen project state
 
 - **Deferred** — Prompt 20 live verification is on hold at user request. [Read-only verification](GITHUB_INTEGRATION.md#verify-a-designated-test-installation) is available. The workspace has no configured SecureLen GitHub App, designated test installation or approved HTTPS webhook URL.
-- **Last completed locally** — Prompt 21 adds [evidence receipts](FULL_ASSESSMENT.md#evidence-receipts) for authorized signed assessments and consistent checks for incremental reuse and fix verification.
-- **Next** — Prompt 22, browser-based end-to-end tests of the dashboard journey with disposable services and controlled fixtures. Keep live provider verification separate.
+- **Last completed locally** — Prompt 22 adds the [Chromium dashboard journey](EVALUATION_AND_HARDENING.md#browser-journey) and keeps retest outcomes visible for the matching finding, scan and remediation.
+- **Next** — Prompt 23, performance evaluation under the [comparison protocol](PROJECT_SCOPE.md#comparison-protocol). Separate scope selection and evidence handling from scanner execution.
 - **Outstanding** — Production readiness gates remain open: pin container base images by digest, review Redis 7.4 RSALv2/SSPLv1 licensing, provision restricted DB roles/TLS ingress/isolated sandbox volume, verify live GitHub App + webhook delivery, automate live scanner execution (Prompts 08/11), add multi-user RBAC (Prompt 12), configure an approved AI provider if desired (Prompt 14), and provision an isolated lab before enabling dynamic execution (Prompt 15).
 
 ## Working foundation
@@ -29,6 +29,8 @@
 - 20 adds the read-only GitHub verification CLI. Live delivery remains deferred.
 - 21 publishes private receipts alongside complete baselines and exposes owner-only summaries. Missing or inconsistent prior receipts require full review for carry. Closure requires current, fresh coverage. Earlier history is preserved. No migration or dependency change.
 
+- 22 adds an optional locked Playwright browser group for tests only. No new runtime dependency or migration. The browser uses mocked GitHub, signed test reports and isolated local services.
+
 ## Decisions and blockers
 
 Retain the modular backend and workers. Synchronization cannot certify coverage. Preserve branch-specific trusted state and unassessed findings. See [branch semantics](ARCHITECTURE.md#branch-state-contract) and [MVP priorities](PROJECT_SCOPE.md#delivery-priorities).
@@ -36,6 +38,14 @@ Retain the modular backend and workers. Synchronization cannot certify coverage.
 Live private GitHub and webhook verification requires an authorized App, test repository, secrets and reachable HTTPS ingress. Before operational use require appropriate content licenses, provenance checks, isolated execution with verified quotas and an authorized immutable snapshot resolver. Fixture inputs cannot be used as security policy. Gitleaks reports have partial coverage. Semgrep uses the experimental native CLI. OSV ran with synthetic local data only. Deployment resource limits, distributed storage locking and server license review remain open.
 
 ## Latest local checks
+
+2026-12-31 for Prompt 22.
+
+- From backend, `SECURELEN_CHROMIUM=/usr/bin/chromium SECURELEN_TEST_BROWSER=1 SECURELEN_TEST_POSTGRES=1 SECURELEN_TEST_SCANNER_ARTIFACTS=/tmp/sl07 uv run --locked --group browser pytest -q --tb=short` passed 204 tests in one serial run. Substitute the installed Chromium path and verified artifact directory. The suite included the browser journey and six pinned CLI fixtures.
+- The browser reproduced a retest result disappearing after refresh. The fix passed the focused journey and regression suite. Test coverage includes mocked OAuth, an actual Celery synchronization worker, signed synthetic full and incremental reviews, webhook redelivery, retest decisions, JSON downloads and account isolation. Live GitHub and deployed Compose routing remain unverified.
+- All 8 Vitest tests, frontend lint and build, uv lock check, Ruff lint and format checks and discovery of 23 project skills passed. The runtime tree excludes Playwright. OSV advisory lookup for the browser test packages was blocked by the environment. See the [component register](THIRD_PARTY_COMPONENTS.md#browser-test-tools).
+
+## Previous assessment checks
 
 2026-12-31 for Prompt 21.
 

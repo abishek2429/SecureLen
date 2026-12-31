@@ -75,3 +75,7 @@ Reuse PostgreSQL row locks and due timestamps, existing Celery Beat, Redis and t
 ## Prompt 20 GitHub verification
 
 Reuse the fixed-origin HTTPX client, App JWT authentication and SQLAlchemy ownership query. GitHub's read-only REST summaries can confirm delivery responses but cannot establish which local connection synchronized a commit. The [operator CLI](GITHUB_INTEGRATION.md#verify-a-designated-test-installation) joins these records without a new SDK, HTTP endpoint, payload store or additional service. The bounded summary window and lack of live verification remain explicit limits.
+
+## Browser verification
+
+Use [Playwright for Python](https://playwright.dev/python/docs/intro) in the optional test group. It reuses the pytest fixtures and supports role-based locators, OAuth interception and download checks. [Selenium](https://www.selenium.dev/documentation/webdriver/) also supports Chromium, but would require different driver and interception setup. Vitest remains useful for fast component checks. The browser journey exercises actual cookies, redirects and events across the API boundary. Keep the [test dependency](THIRD_PARTY_COMPONENTS.md#browser-test-tools) out of runtime builds. Recheck the browser and bindings together on upgrades and restore the previous lock and browser pair if compatibility regresses.

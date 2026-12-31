@@ -58,6 +58,8 @@ PostgreSQL listens on 127.0.0.1 port 5432 (database securelen, bootstrap user po
 (cd frontend && npm test && npm run lint && npm run build)
 ```
 
+The [opt-in Chromium journey](docs/EVALUATION_AND_HARDENING.md#browser-journey) exercises the built dashboard, API, repository worker, signed reviews, retests and exports. It requires Docker and Playwright. It uses a local Git fixture and mocked GitHub, so no App credentials or running development servers are needed.
+
 Format with `uv run ruff format` in backend and `npm run format` in frontend.
 
 Read the [scope](docs/PROJECT_SCOPE.md), [architecture](docs/ARCHITECTURE.md), [security model](docs/SECURITY_MODEL.md) and [roadmap](docs/DEVELOPMENT_ROADMAP.md).

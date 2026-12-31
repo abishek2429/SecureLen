@@ -39,8 +39,7 @@ pytestmark = [pytest.mark.anyio, integration]
 URL = "/api/v1/integrations/github/webhook"
 
 
-@pytest.fixture
-async def push(setup, fake, monkeypatch, config, services):
+def signed_push(fake, monkeypatch, config, services):
     fake.owner = secrets.randbits(48) + 1
     secret = secrets.token_hex(32)
     config.cfg.webhook_secret = SecretStr(secret)
@@ -71,7 +70,12 @@ async def push(setup, fake, monkeypatch, config, services):
             },
         }
 
-    yield signed
+    return signed
+
+
+@pytest.fixture
+async def push(setup, fake, monkeypatch, config, services):
+    yield signed_push(fake, monkeypatch, config, services)
     with session() as db, db.begin():
         db.execute(update(WebhookDispatch).values(due_at=None))
 

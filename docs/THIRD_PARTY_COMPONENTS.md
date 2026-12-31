@@ -127,3 +127,9 @@ Verified locally on 2026-12-31 with the existing Git 2.56.1 CLI and NetworkX 3.7
 ## Prompt 20 GitHub verification
 
 2026-12-31. Reused the existing GitHub REST adapter and locked Python dependencies. Reviewed the [authenticated App](https://docs.github.com/en/rest/apps/apps?apiVersion=2026-03-10) and [App hook configuration and delivery summary](https://docs.github.com/en/rest/apps/webhooks?apiVersion=2026-03-10) contracts for the configured 2026-03-10 API. Mocked responses only. No new dependency or permission.
+
+## Browser test tools
+
+Reviewed 2026-12-31. The optional [browser group](../backend/pyproject.toml) pins [Playwright Python 1.62.0](https://pypi.org/project/playwright/1.62.0/) (Microsoft, Apache-2.0) with [pyee 13.0.1](https://pypi.org/project/pyee/13.0.1/) (MIT) and shared [greenlet 3.5.6](https://pypi.org/project/greenlet/3.5.6/) (MIT and PSF-2.0). The test used system Chromium 156.0.8078.79 on Debian. Browser binaries are provisioned separately. Keep the driver LICENSE, NOTICE and ThirdPartyNotices.txt and review [Chromium notices](https://chromium.googlesource.com/chromium/src/+/main/LICENSE) before any redistribution.
+
+Locked wheel hashes for these three packages matched PyPI metadata. PyPI and GitHub advisory queries returned no entries for the specific versions checked. The environment blocked OSV queries with HTTP 403. This review does not cover all bundled components or establish release clearance. Recheck advisory data and browser security updates when refreshing the test environment.

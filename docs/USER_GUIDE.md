@@ -16,6 +16,8 @@
 8. **Generate reports and exports**: Open **Report** to inspect real `full` vs `incremental` scan counts, severity breakdowns, branch state contracts and recorded limitations. Download the tenant-isolated JSON report or an isolated one-way DefectDojo JSON export (`close_old_findings: false`).
 9. **Manage settings**: Update your display name or review GitHub App connection status under **Settings**.
 
+The [automated browser journey](EVALUATION_AND_HARDENING.md#browser-journey) exercises this workflow with synthetic evidence. When checking a fix, select the intended scan and remediation. The result stays visible after the finding refreshes. Selecting a different scan or remediation hides the previous result.
+
 ## Reproducible local demonstration script
 
 No fabricated demo data is seeded into the UI. To demonstrate the full implemented pipeline reproducibly from a fresh checkout:

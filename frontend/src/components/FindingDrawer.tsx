@@ -278,8 +278,13 @@ export function FindingDrawer({
 					>
 						Run scoped retest
 					</button>
-					{verifyResult ? (
-						<div className="rounded border border-slate-200 bg-slate-50 p-2 text-xs">
+					{verifyResult?.vulnerability_id === finding.id &&
+					verifyResult.verification_scan_id === verifyScanId &&
+					verifyResult.remediation_id === (selectedRemId || null) ? (
+						<div
+							role="status"
+							className="rounded border border-slate-200 bg-slate-50 p-2 text-xs"
+						>
 							Result: <Badge value={verifyResult.result} />
 							{verifyResult.limitations.length > 0 ? (
 								<p className="mt-1 text-slate-600">
