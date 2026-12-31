@@ -2,10 +2,10 @@
 
 ## User journey
 
-1. **Create an account and sign in**: Open the web console (`http://localhost:5173` locally or `http://127.0.0.1:8080` via production Compose). Register with a 12+ character password and sign in. Access tokens stay in memory only; refresh uses an HttpOnly SameSite=Strict cookie.
+1. **Create an account and sign in**: Open the web console (`http://localhost:5173` locally or the configured HTTPS origin behind production ingress). Register with a 12+ character password and sign in. Access tokens stay in memory only; refresh uses an HttpOnly SameSite=Strict cookie.
 2. **Create a project**: From **Overview**, create a named project. Projects strictly isolate repositories, scans, findings, reviews and reports.
-3. **Connect GitHub & select a repository**: Open **Settings** to check whether the GitHub App is configured. Link your GitHub identity, install the App on authorized test repositories and connect a branch (see [GITHUB_INTEGRATION.md](GITHUB_INTEGRATION.md)).
-4. **Synchronize and follow progress**: On **Overview** trigger **Synchronize branch** and **Request full review**. Inspect **Commits & Scans** to keep observed GitHub heads, synchronized commits, attempted scans and trusted branch baselines distinct. A stale banner warns when observed and synchronized SHAs diverge.
+3. **Connect GitHub & select a repository**: Open **Settings** to check whether the GitHub App is configured. Select **Connect GitHub** and authorize the App. Install it on authorized test repositories if needed. After each redirect, check the active project and reopen **Settings**. Choose the installation, repository and monitoring branch, then explicitly confirm your authority and select **Connect repository**. The App must have access and you must have repository administrator permission. See [GitHub setup](GITHUB_INTEGRATION.md).
+4. **Synchronize and follow progress**: Connection queues the first synchronization. In **Overview**, select a monitored branch and use **Refresh status** to check progress. **Synchronize branch** queues a manual refresh. **Request full review** requires an available synchronized snapshot at the observed head and a [configured evidence reviewer](FULL_ASSESSMENT.md). Inspect **Commits & Scans** to keep observed GitHub heads, synchronized commits, attempted scans and trusted branch baselines distinct. A stale banner warns when observed and synchronized SHAs diverge.
 5. **Inspect findings (Blue Team)**: Open **Findings** to view deterministic `P1`–`P4` priorities, severities (unreported stays separate), lifecycle status and occurrence counts. Click **Inspect** to view:
    - chronological occurrence timeline across commits
    - offline remediation playbooks (`No AI used`)

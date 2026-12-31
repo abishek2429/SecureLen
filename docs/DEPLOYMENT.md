@@ -31,11 +31,11 @@ docker compose -f compose.production.yaml run --rm api alembic upgrade head
 docker compose -f compose.production.yaml up -d
 ```
 
-Verify health:
+The container runs `python -m app.healthcheck` against the loopback liveness endpoint with the first configured allowed hostname. Supply a nonempty ALLOWED_HOSTS array of lowercase names without ports. Keep host validation enabled. For local ingress checks send an allowed Host header matching your configuration.
 
 ```sh
-curl -fsS http://127.0.0.1:8080/api/v1/health/live
-curl -fsS http://127.0.0.1:8080/api/v1/health/ready
+curl -fsS -H 'Host: securelen.example.org' http://127.0.0.1:8080/api/v1/health/live
+curl -fsS -H 'Host: securelen.example.org' http://127.0.0.1:8080/api/v1/health/ready
 ```
 
 Check worker queues: `securelen.internal`, `securelen.repositories`, `securelen.baseline`, `securelen.red` and `securelen.blue`, plus a **single** `beat` scheduler.

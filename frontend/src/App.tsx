@@ -1,4 +1,10 @@
-import { type FormEvent, useCallback, useEffect, useState } from "react";
+import {
+	type FormEvent,
+	useCallback,
+	useEffect,
+	useRef,
+	useState,
+} from "react";
 import {
 	ApiError,
 	api,
@@ -17,9 +23,11 @@ import {
 	type RepositoryLink,
 	type RepositoryReport,
 	refreshSession,
+	repositoryLabel,
 	type ScanRow,
 	type SyncStatus,
 } from "./api";
+import { ConnectRepository } from "./components/ConnectRepository";
 import { DependencyGraph } from "./components/DependencyGraph";
 import { FindingDrawer } from "./components/FindingDrawer";
 import { ReportPanel } from "./components/ReportPanel";
@@ -90,24 +98,27 @@ export default function App() {
 	const [drawerError, setDrawerError] = useState<string | null>(null);
 	const [profileName, setProfileName] = useState("");
 
-	const loadProjects = useCallback(async () => {
-		const [projPage, gh] = await Promise.all([
-			api.projects(),
-			api.githubStatus().catch(() => null),
-		]);
-		setProjects(projPage.items);
-		setGithubStatus(gh);
-		if (projPage.items.length > 0 && !selectedProjectId) {
-			setSelectedProjectId(projPage.items[0].id);
-		}
-	}, [selectedProjectId]);
+	const currentRepo = useRef("");
+	const requestNumber = useRef(0);
+	const [branchName, setBranchName] = useState("");
+	const project = projects.find((p) => p.id === selectedProjectId);
+	const monitored =
+		report?.branches.filter((b) => b.monitoring && !b.missing) ?? [];
+	const branch =
+		monitored.find((b) => b.name === branchName) ??
+		monitored.find((b) => b.name === report?.repository.default_branch) ??
+		monitored[0];
+	const ready = syncStatus?.branches.find(
+		(b) => b.branch === branch?.name,
+	)?.ready_for_assessment;
 
 	const loadRepoData = useCallback(async (repoId: string) => {
-		if (!repoId) return;
+		if (!repoId || repoId !== currentRepo.current) return;
+		const seq = ++requestNumber.current;
 		setLoadingRepo(true);
 		setRepoError(null);
 		try {
-			const [sStatus, sList, cList, fPage, rPage, dPage, rep, dep] =
+			const [sStatus, sList, cList, fPage, rPage, dPage, rep] =
 				await Promise.all([
 					api.syncStatus(repoId),
 					api.scans(repoId),
@@ -116,8 +127,8 @@ export default function App() {
 					api.redTeamReviews(repoId),
 					api.dynamicAssessments(repoId),
 					api.reportSummary(repoId),
-					api.dependencies(repoId),
 				]);
+			if (seq !== requestNumber.current) return;
 			setSyncStatus(sStatus);
 			setScans(sList);
 			setCommits(cList);
@@ -125,15 +136,15 @@ export default function App() {
 			setRedReviews(rPage.items);
 			setDynamicRows(dPage.items);
 			setReport(rep);
-			setDeps(dep);
 		} catch (err) {
+			if (seq !== requestNumber.current) return;
 			setRepoError(
 				err instanceof ApiError
 					? err.message
 					: "Failed to load repository data",
 			);
 		} finally {
-			setLoadingRepo(false);
+			if (seq === requestNumber.current) setLoadingRepo(false);
 		}
 	}, []);
 
@@ -160,37 +171,127 @@ export default function App() {
 		};
 	}, []);
 
+	const userId = user?.id;
 	useEffect(() => {
-		if (user) {
-			void loadProjects();
-		}
-	}, [user, loadProjects]);
+		if (!userId) return;
+		let active = true;
+		api
+			.projects()
+			.then((page) => {
+				if (!active) return;
+				setProjects(page.items);
+				setSelectedProjectId(page.items[0]?.id ?? "");
+			})
+			.catch(() => {
+				if (active) setRepoError("Could not load projects.");
+			});
+		api
+			.githubStatus()
+			.then((status) => {
+				if (active) setGithubStatus(status);
+			})
+			.catch(() => {
+				if (active) setGithubStatus(null);
+			});
+		return () => {
+			active = false;
+		};
+	}, [userId]);
 
+	const [listing, setListing] = useState(false);
 	useEffect(() => {
-		if (!user || !selectedProjectId) {
-			setRepos([]);
-			setSelectedRepoId("");
-			return;
-		}
-		(async () => {
-			try {
-				const data = await api.repositories(selectedProjectId);
+		let active = true;
+		setRepos([]);
+		setBranchName("");
+		setSelectedRepoId("");
+		setRepoError(null);
+		if (!selectedProjectId) return;
+		setListing(true);
+		api
+			.repositories(selectedProjectId)
+			.then((data) => {
+				if (!active) return;
 				setRepos(data.items);
-				setSelectedRepoId(data.items[0]?.id || "");
-			} catch {
-				setRepos([]);
-			}
-		})();
-	}, [user, selectedProjectId]);
+				setSelectedRepoId(data.items[0]?.id ?? "");
+			})
+			.catch(() => {
+				if (active) setRepoError("Could not load connected repositories.");
+			})
+			.finally(() => {
+				if (active) setListing(false);
+			});
+		return () => {
+			active = false;
+		};
+	}, [selectedProjectId]);
 
 	useEffect(() => {
-		if (user && selectedRepoId) {
-			setActiveFinding(null);
-			setGuidance(null);
-			setVerifyResult(null);
-			void loadRepoData(selectedRepoId);
+		currentRepo.current = selectedRepoId;
+		setActiveFinding(null);
+		setGuidance(null);
+		setVerifyResult(null);
+		setSyncStatus(null);
+		setReport(null);
+		setScans([]);
+		setCommits([]);
+		setFindings([]);
+		setDynamicRows([]);
+		setRedReviews([]);
+		setLoadingRepo(false);
+		if (selectedRepoId) void loadRepoData(selectedRepoId);
+		return () => {
+			requestNumber.current++;
+			currentRepo.current = "";
+		};
+	}, [selectedRepoId, loadRepoData]);
+
+	const branchId = branch?.id;
+	const graphRevision = branch?.synchronized_sha;
+	useEffect(() => {
+		setDeps(null);
+		if (!branchId || !graphRevision || !selectedRepoId) return;
+		let active = true;
+		api
+			.dependencies(selectedRepoId, branchId)
+			.then((result) => {
+				if (active) setDeps(result);
+			})
+			.catch(() => {
+				if (active) setRepoError("Could not load the dependency graph.");
+			});
+		return () => {
+			active = false;
+		};
+	}, [branchId, graphRevision, selectedRepoId]);
+
+	function connected(repo: RepositoryLink, name: string) {
+		if (repo.project_id !== selectedProjectId) return;
+		setRepos((previous) => [
+			repo,
+			...previous.filter((item) => item.id !== repo.id),
+		]);
+		setSelectedRepoId(repo.id);
+		setBranchName(name);
+
+		setTab("overview");
+		if (repo.id === selectedRepoId) void loadRepoData(repo.id);
+	}
+
+	async function requestWork(operation: "sync" | "review") {
+		if (!branch || !selectedRepoId || busy) return;
+		setBusy(true);
+		try {
+			if (operation === "sync")
+				await api.requestSync(selectedRepoId, branch.name);
+			else await api.requestScan(selectedRepoId, branch.name);
+			await loadRepoData(selectedRepoId);
+		} catch (err) {
+			if (currentRepo.current === selectedRepoId)
+				setRepoError(err instanceof ApiError ? err.message : "Request failed.");
+		} finally {
+			setBusy(false);
 		}
-	}, [user, selectedRepoId, loadRepoData]);
+	}
 
 	async function handleAuth(e: FormEvent) {
 		e.preventDefault();
@@ -221,6 +322,10 @@ export default function App() {
 	async function handleLogout() {
 		await api.logout();
 		setUser(null);
+		setGithubStatus(null);
+		setTab("overview");
+		setListing(false);
+		setNotice(null);
 		setProjects([]);
 		setRepos([]);
 		setSelectedProjectId("");
@@ -454,7 +559,10 @@ export default function App() {
 						<select
 							aria-label="Active repository"
 							value={selectedRepoId}
-							onChange={(e) => setSelectedRepoId(e.target.value)}
+							onChange={(e) => {
+								setBranchName("");
+								setSelectedRepoId(e.target.value);
+							}}
 							className="rounded border border-slate-300 bg-white px-2.5 py-1.5 font-mono text-xs"
 						>
 							{repos.length === 0 ? (
@@ -462,7 +570,7 @@ export default function App() {
 							) : (
 								repos.map((r) => (
 									<option key={r.id} value={r.id}>
-										{r.url.replace(/^https?:\/\/[^/]+\//, "")}
+										{repositoryLabel(r)}
 									</option>
 								))
 							)}
@@ -522,6 +630,8 @@ export default function App() {
 								title="Create your first project"
 								detail="Projects isolate repositories, scans, findings and reports."
 							/>
+						) : listing ? (
+							<StateBanner state="loading" title="Loading repositories" />
 						) : !selectedRepoId ? (
 							<StateBanner
 								state="empty"
@@ -534,6 +644,18 @@ export default function App() {
 							/>
 						) : null}
 
+						{project && githubStatus?.available && (
+							<button
+								type="button"
+								className="text-sm font-semibold text-blue-700"
+								onClick={() => setTab("settings")}
+							>
+								{githubStatus.linked
+									? "Connect a GitHub repository"
+									: "Link your GitHub account"}{" "}
+								→
+							</button>
+						)}
 						<form
 							onSubmit={handleCreateProject}
 							className="flex flex-wrap gap-2 rounded-lg border border-slate-200 bg-white p-4"
@@ -558,30 +680,52 @@ export default function App() {
 
 						{selectedRepoId && syncStatus ? (
 							<div className="space-y-4">
-								<div className="flex flex-wrap gap-2">
+								<div className="flex flex-wrap items-center gap-2">
+									{branch && (
+										<select
+											aria-label="Monitored branch"
+											className="rounded-md border border-slate-300 bg-white px-3 py-2 text-sm"
+											value={branch.name}
+											onChange={(e) => setBranchName(e.target.value)}
+										>
+											{monitored.map((item) => (
+												<option key={item.id} value={item.name}>
+													{item.name}
+												</option>
+											))}
+										</select>
+									)}
 									<button
 										type="button"
-										onClick={() =>
-											api
-												.requestSync(selectedRepoId)
-												.then(() => loadRepoData(selectedRepoId))
-										}
-										className="rounded-md border border-slate-300 bg-white px-3 py-1.5 text-sm font-medium hover:bg-slate-50"
+										disabled={busy || !branch}
+										onClick={() => requestWork("sync")}
+										className="rounded-md border border-slate-300 bg-white px-3 py-1.5 text-sm font-medium hover:bg-slate-50 disabled:opacity-50"
 									>
 										Synchronize branch
 									</button>
 									<button
 										type="button"
-										onClick={() =>
-											api
-												.requestScan(selectedRepoId)
-												.then(() => loadRepoData(selectedRepoId))
-										}
-										className="rounded-md bg-blue-600 px-3 py-1.5 text-sm font-medium text-white hover:bg-blue-700"
+										disabled={busy || !ready}
+										onClick={() => requestWork("review")}
+										className="rounded-md bg-blue-600 px-3 py-1.5 text-sm font-medium text-white hover:bg-blue-700 disabled:opacity-50"
 									>
 										Request full review
 									</button>
+									<button
+										type="button"
+										className="px-3 py-1.5 text-sm text-blue-700"
+										disabled={loadingRepo}
+										onClick={() => loadRepoData(selectedRepoId)}
+									>
+										Refresh status
+									</button>
 								</div>
+								<p role="status" className="text-sm text-slate-600">
+									Latest synchronization ·{" "}
+									{syncStatus.latest?.status ?? "No jobs recorded"}
+									{syncStatus.latest?.failure_code &&
+										` · ${syncStatus.latest.failure_code}`}
+								</p>
 								<div className="grid gap-4 md:grid-cols-3">
 									<div className="rounded-lg border border-slate-200 bg-white p-4">
 										<p className="text-xs text-slate-500">Findings tracked</p>
@@ -980,6 +1124,20 @@ export default function App() {
 											</button>
 										) : null}
 									</div>
+									{githubStatus.linked &&
+										(project && !listing ? (
+											<ConnectRepository
+												key={project.id}
+												project={project}
+												onConnected={connected}
+											/>
+										) : (
+											<p className="text-sm">
+												{listing
+													? "Loading repositories…"
+													: "Create a project in Overview to connect a repository."}
+											</p>
+										))}
 								</div>
 							)}
 						</div>

@@ -41,3 +41,8 @@ Prompt 10 implements [change detection and impact review](CHANGE_IMPACT.md). Con
 ### Prompt 16 user journey
 
 Sign in, create a project, connect GitHub, select a repository and follow assessment progress. Inspect findings, Red and Blue reviews, commit timeline, dependencies, full versus incremental comparisons, remediation and fix verification. Generate a report and manage settings. Provide accessible loading, empty, unavailable, error, partial and stale states. Never substitute demonstration statistics for missing backend data.
+
+## Integration and verification
+
+- 19 integrates the dashboard with the versioned local API, paginated GitHub installation and repository discovery, branch selection, explicit consent and connection status. The [deployment probe](DEPLOYMENT.md) preserves host validation.
+- 20 is next. Verify the [GitHub App and webhook workflow](GITHUB_INTEGRATION.md) using an authorized test installation, repository and HTTPS ingress. Keep the outstanding 08 and 11 execution limits separate from evidence review.

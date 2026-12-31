@@ -54,15 +54,47 @@ export interface GitHubStatus {
 	linked: boolean;
 }
 
+export interface GitHubPage<T> {
+	items: T[];
+	page: number;
+	per_page: number;
+	has_more: boolean;
+}
+
+export interface Installation {
+	id: number;
+	account: string;
+	suspended: boolean;
+}
+
+interface GitHubMetadata {
+	id: number;
+	full_name: string;
+	url: string;
+	default_branch: string;
+	visibility: "private" | "public" | "internal";
+}
+
+export interface Discovered extends GitHubMetadata {
+	connected: boolean;
+}
+
 export interface RepositoryLink {
 	id: string;
 	project_id: string;
 	github_repository_id: number;
-	url: string;
-	default_branch: string;
+	github_metadata: GitHubMetadata | null;
+	branches: { name: string; monitoring: boolean; missing: boolean }[];
 	status: string;
 	installation_id: number | null;
 	awaiting_initial_assessment: boolean;
+}
+
+export function repositoryLabel(repo: RepositoryLink) {
+	return (
+		repo.github_metadata?.full_name ||
+		`Repository #${repo.github_repository_id}`
+	);
 }
 
 export interface BranchStatus {
@@ -504,8 +536,29 @@ export const api = {
 		request<{ url: string }>("/integrations/github/install", {
 			method: "POST",
 		}),
+	installations: (page: number) =>
+		request<GitHubPage<Installation>>(
+			`/integrations/github/installations?page=${page}&per_page=30`,
+		),
+	discover: (installationId: number, page: number) =>
+		request<GitHubPage<Discovered>>(
+			`/integrations/github/installations/${installationId}/repositories?page=${page}&per_page=30`,
+		),
+	connectRepository: (
+		projectId: string,
+		data: {
+			installation_id: number;
+			github_repository_id: number;
+			branch: string;
+			confirm_authority: true;
+		},
+	) =>
+		request<RepositoryLink>(`/projects/${projectId}/repositories`, {
+			method: "POST",
+			body: JSON.stringify(data),
+		}),
 	repositories: (projectId: string) =>
-		request<{ items: RepositoryLink[] }>(
+		request<GitHubPage<RepositoryLink>>(
 			`/projects/${projectId}/repositories?per_page=100`,
 		),
 	disconnectRepository: (repoId: string) =>

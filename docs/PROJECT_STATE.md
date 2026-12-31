@@ -1,7 +1,7 @@
 # SecureLen project state
 
-- **Current** — Prompt 18 implemented. All roadmap prompts (01–18) have been delivered locally; production deployment gates remain open in [DEPLOYMENT.md](DEPLOYMENT.md).
-- **Last completed** — Prompt 18 [deployment configuration](DEPLOYMENT.md), [user guide](USER_GUIDE.md) and [academic report](ACADEMIC_REPORT.md).
+- **Current** — Prompt 19 integrates the [dashboard connection flow](USER_GUIDE.md#user-journey), local proxy and deployment health probe. Production gates remain open in [DEPLOYMENT.md](DEPLOYMENT.md).
+- **Next** — Prompt 20, live GitHub App and webhook verification with an authorized test repository and reachable callback URLs. Local tests use mocked GitHub responses.
 - **Outstanding** — Production readiness gates remain open: pin container base images by digest, review Redis 7.4 RSALv2/SSPLv1 licensing, provision restricted DB roles/TLS ingress/isolated sandbox volume, verify live GitHub App + webhook delivery, automate live scanner execution (Prompts 08/11), add multi-user RBAC (Prompt 12), configure an approved AI provider if desired (Prompt 14), and provision an isolated lab before enabling dynamic execution (Prompt 15).
 
 ## Working foundation
@@ -23,6 +23,8 @@
 - 17 adds four hardening fixes (`tool`/`scanner` validation in Blue Team routes, cross-record binding checks in Red Team worker, SQL-count/500-scan cap in reporting, `isSafeGitHubRedirect` + error handling in frontend), end-to-end journey test (`backend/tests/test_e2e_hardening.py`), reproducible comparison benchmark (`scripts/benchmark_comparison.py`), and [evaluation report](EVALUATION_AND_HARDENING.md).
 - 18 adds multi-stage `backend/Dockerfile` (with `git` and non-root user), unprivileged `frontend/Dockerfile` + `nginx.conf`, `compose.production.yaml`, CycloneDX 1.5 SBOM generator (`scripts/generate_sbom.py`), [deployment/backup/restore/rollback runbook](DEPLOYMENT.md), [user & demo guide](USER_GUIDE.md) and [academic technical report](ACADEMIC_REPORT.md). No new application dependency.
 
+- 19 uses the existing owner-scoped installations, discovery, connect and status endpoints. Connection selects the monitored branch for synchronization and review. Graph requests use its branch ID. No new dependency, API route or database migration.
+
 ## Decisions and blockers
 
 Retain the modular backend and workers. Synchronization cannot certify coverage. Preserve branch-specific trusted state and unassessed findings. See [branch semantics](ARCHITECTURE.md#branch-state-contract) and [MVP priorities](PROJECT_SCOPE.md#delivery-priorities).
@@ -31,9 +33,18 @@ Live private GitHub and webhook verification requires an authorized App, test re
 
 ## Latest local checks
 
+2026-12-31 for Prompt 19.
+
+- Backend — `uv run pytest -q tests/test_health.py` passed both cases. `SECURELEN_TEST_POSTGRES=1 SECURELEN_TEST_SCANNER_ARTIFACTS=/tmp/sl07 uv run pytest -q` passed 187 tests with disposable services, mocked GitHub and the six pinned fixture CLI checks. Substitute your verified artifact directory. `uv lock --check`, Ruff lint and format checks passed.
+- Frontend — `npm test` passed eight tests. `npm run lint` and `npm run build` passed.
+- A temporary Chromium smoke test used Vite, Uvicorn, disposable PostgreSQL and Redis and a simulated GitHub OAuth redirect with mocked provider responses. It verified registration, login, project creation, installation and repository selection, consent reset on branch edits, connection to a non-default branch, queued status, report access and session restoration after reload. No worker fetched a live repository.
+- The production-mode probe `python -m app.healthcheck` returned success against local Uvicorn with a hostname-only allowlist. Both Compose configurations validated with temporary settings. All 23 skills discovered. Container images, live GitHub, webhook ingress and automatic scanning on connected repositories remain unverified.
+
+## Previous deployment checks
+
 2026-12-31 for Prompt 18 (code unchanged since Prompt 17 full regression pass).
 
 - Compose — `docker compose -f compose.yaml config -q` and `docker compose -f compose.production.yaml config -q` passed with inline placeholder values.
 - SBOM — `python3 scripts/generate_sbom.py` emitted valid CycloneDX 1.5 JSON (`259` components from `backend/uv.lock` and `frontend/package-lock.json`).
 - Tooling — `uv run ruff format --check ../scripts/generate_sbom.py`, `uv run ruff check ../scripts/generate_sbom.py`, and `uv lock --check` (61 packages) passed.
-- Image builds (`docker compose -f compose.production.yaml build`) were not executed in this VM; full Prompt 17 suite results remain the latest runtime verification (backend `180 passed, 6 skipped`; frontend Biome 14 files, Vitest 5 passed, Vite build 80.61 kB gzipped).
+- Image builds (`docker compose -f compose.production.yaml build`) were deferred.

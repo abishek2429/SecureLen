@@ -20,7 +20,7 @@ Install dependencies from the lockfiles.
 (cd frontend && npm ci)
 ```
 
-Start each process in a separate terminal.
+For sign-in and project management, first [configure PostgreSQL and Redis](#configuration-and-optional-services) and apply the migrations. Then start each process in a separate terminal.
 
 ```sh
 (cd backend && uv run uvicorn app.main:app --reload --no-access-log)
@@ -34,7 +34,7 @@ Open [SecureLen](http://localhost:5173). Run `curl -fsS http://127.0.0.1:8000/he
 
 ## Configuration and optional services
 
-The API reads LOG_LEVEL from the root .env with process environment taking precedence. Default INFO. Other values are DEBUG, WARNING, ERROR and CRITICAL. Uvicorn manages its own server logs. The frontend requires no variables. Never put secrets into client configuration.
+The API reads LOG_LEVEL from the root .env with process environment taking precedence. Default INFO. Other values are DEBUG, WARNING, ERROR and CRITICAL. Uvicorn manages its own server logs. Vite proxies `/api/v1/` to the local API at `http://127.0.0.1:8000`. Use localhost consistently for the dashboard and GitHub callbacks so session cookies share a hostname. The frontend requires no variables. Never put secrets into client configuration.
 
 For first-time Compose setup, generate two independent passwords locally with OpenSSL. The following preserves an existing .env. If starting from .env.example manually, fill both blank fields before startup.
 
@@ -46,7 +46,7 @@ if [ ! -e .env ]; then
 fi
 docker compose up -d --wait
 docker compose ps
-docker compose down
+(cd backend && uv run alembic upgrade head)
 ```
 
 PostgreSQL listens on 127.0.0.1 port 5432 (database securelen, bootstrap user postgres). Redis uses 127.0.0.1 port 6379. Down preserves the PostgreSQL volume. Editing .env cannot rotate an initialized database password.

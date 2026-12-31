@@ -1,6 +1,6 @@
 # GitHub App integration
 
-Phase 4 connects metadata and records monitoring intent. Phase 5 adds [queued repository synchronization](REPOSITORY_SYNC.md) after connection. Phase 6 adds optional [push delivery](#push-webhooks). Optional signed report review follows synchronization. The React landing page does not implement an integration UI.
+Phase 4 connects metadata and records monitoring intent. Phase 5 adds [queued repository synchronization](REPOSITORY_SYNC.md) after connection. Phase 6 adds optional [push delivery](#push-webhooks). Optional signed report review follows synchronization. Use the [dashboard connection flow](USER_GUIDE.md#user-journey) after configuration. The repository picker lists only the signed-in user’s visible installations and repositories. SecureLen checks administrator authority and the selected branch again at connection time.
 
 ## Register a development App
 
