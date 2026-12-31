@@ -4,6 +4,7 @@ from starlette.exceptions import HTTPException
 
 from app import api
 from app.assessments.routes import router as assessments
+from app.blue_team.routes import router as blue_team
 from app.config import Settings, configure_logging
 from app.github import routes as github
 from app.github.webhooks import router as webhooks
@@ -51,6 +52,7 @@ def create_app():
         synchronization,
         assessments,
         red_team,
+        blue_team,
     ):
         app.include_router(
             router,

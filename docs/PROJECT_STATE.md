@@ -1,8 +1,8 @@
 # SecureLen project state
 
-- **Current** — Prompt 12 implemented. [Evidence-based Red Team coordination](RED_TEAM.md) verified locally.
-- **Last completed** — Prompt 12 [evidence-based Red Team coordination](RED_TEAM.md).
-- **Outstanding** — Prompts 08 and 11 lack automatic scanner execution on connected repositories. Signed evidence requires an external reviewer and graph preparation remains operator-triggered. No production evidence producer or live GitHub assessment was verified. Prompt 12 uses a single-owner model pending future team RBAC, and broker publishing was mocked in tests. Prompt 13 is next in sequence and has not started.
+- **Current** — Prompt 13 implemented. [Blue Team vulnerability management](BLUE_TEAM.md) verified locally.
+- **Last completed** — Prompt 13 [Blue Team vulnerability management](BLUE_TEAM.md).
+- **Outstanding** — Prompts 08 and 11 lack automatic scanner execution on connected repositories. Signed evidence requires an external reviewer and graph preparation remains operator-triggered. No production evidence producer or live GitHub assessment was verified. Prompt 12 uses a single-owner model pending future team RBAC, and broker publishing was mocked in tests. Prompt 13 uses offline advisory ID linking only (no live OSV feed) and a JSON-only one-way DefectDojo export payload (no deployed DefectDojo service). Prompt 14 is next in sequence and has not started.
 
 ## Working foundation
 
@@ -16,6 +16,7 @@
 - 10 adds an operator-only comparison between the trusted scan and synchronized head. Git supplies exact tree differences and NetworkX supplies import traversal. No new dependencies or migration. File-local review is opt-in by approved policy digest. The comparison alone cannot certify coverage.
 - 11 adds opt-in PUSH review and periodic refresh on the existing baseline queue. A signed, verified reuse decision can advance a compatible branch baseline. Fresh and carried counts stay separate. See [configuration and verification limits](CONTINUOUS_REVIEW.md). No new migration or dependency.
 - 12 adds migration c8f412e9a301, opt-in [approval-gated Red Team coordination](RED_TEAM.md), owner-scoped `/api/v1/red-team/reviews` endpoints, and the `securelen.red.review` task on the existing `securelen.red` queue. Only allowlisted static evidence review and NetworkX reverse-import candidate tracing run; dynamic, network, egress and unrestricted agent flags are rejected. No new dependency.
+- 13 adds migration d9a73b1c4e20 extending `remediations` with optional occurrence/scan/commit/owner/priority/advisory linkage, [Blue Team vulnerability management](BLUE_TEAM.md) under `/api/v1/blue-team`, coverage-aware `RESOLVED` gates, `securelen.blue.reconcile` reopen/preserve reconciliation on `securelen.blue`, deterministic priorities, offline OSV advisory ID linking and a read-only one-way DefectDojo JSON export (`close_old_findings: false`). No new dependency or service.
 
 ## Decisions and blockers
 
@@ -25,10 +26,10 @@ Live private GitHub and webhook verification requires an authorized App, test re
 
 ## Latest local checks
 
-2026-12-31 for Prompt 12.
+2026-12-31 for Prompt 13.
 
-- Backend — `uv lock --check` resolved 61 packages. `uv run ruff check` and `uv run ruff format --check` passed (72 files).
-- Focused — `SECURELEN_TEST_POSTGRES=1 uv run pytest -q tests/test_red_team.py tests/test_database.py` passed 30 tests in 15.22s (including migration check and downgrade/upgrade round-trip).
-- Regression — `SECURELEN_TEST_POSTGRES=1 uv run pytest -q` passed 159 tests, 6 skipped in 153.26s. The 6 skipped cases are the opt-in CLI lab checks (`SECURELEN_TEST_SCANNER_ARTIFACTS` was not configured on this VM).
+- Backend — `uv lock --check` resolved 61 packages. `uv run ruff check` and `uv run ruff format --check` passed (77 files).
+- Focused — `SECURELEN_TEST_POSTGRES=1 uv run pytest -q tests/test_blue_team.py tests/test_database.py` passed 10 tests in 16.23s (including migration `d9a73b1c4e20` check and downgrade/upgrade round-trip).
+- Regression — `SECURELEN_TEST_POSTGRES=1 uv run pytest -q` passed 163 tests, 6 skipped in 161.63s. The 6 skipped cases are the opt-in CLI lab checks (`SECURELEN_TEST_SCANNER_ARTIFACTS` was not configured on this VM).
 - Frontend — skipped (`node_modules` not installed in this VM and no frontend files changed).
-- Red Team broker publishing in tests was mocked via `unittest.mock.patch`; end-to-end live worker delivery remains part of Prompt 17.
+- DefectDojo remains deferred as a deployed service; only the isolated one-way JSON export payload was verified locally.

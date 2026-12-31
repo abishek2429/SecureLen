@@ -335,10 +335,25 @@ class VulnerabilityOccurrence(Record):
 class Remediation(Record):
     __tablename__ = "remediations"
     vulnerability_id: Mapped[UUID] = col(ForeignKey("vulnerabilities.id"), index=True)
+    occurrence_id: Mapped[UUID | None] = col(
+        ForeignKey("vulnerability_occurrences.id"), index=True
+    )
+    scan_id: Mapped[UUID | None] = col(ForeignKey("scans.id"))
+    commit_id: Mapped[UUID | None] = col(ForeignKey("commits.id"))
+    owner_id: Mapped[UUID | None] = col(ForeignKey("users.id"))
     description: Mapped[str]
     source: Mapped[str]
     proposed_change: Mapped[str | None]
+    priority: Mapped[str | None]
+    advisory_id: Mapped[str | None]
     verification: Mapped[e.Verification] = choice(e.Verification)
+    updated_at: Mapped[datetime] = col(server_default=func.now(), onupdate=func.now())
+    __table_args__ = (
+        Check(
+            "priority IS NULL OR priority IN ('P1','P2','P3','P4')",
+            name="priority",
+        ),
+    )
 
 
 class WebhookEvent(Record):

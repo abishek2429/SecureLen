@@ -117,3 +117,8 @@ Prompt 10 reuses code_changes and the revision pair index. The [comparison servi
 
 Revision c8f412e9a301 adds `red_team_reviews` with composite foreign keys binding repository, branch, scan, commit and vulnerability, plus foreign keys to the target occurrence and requesting/deciding users. Strict checks restrict `action`, `status`, `verdict`, `confidence` (0–1 nullable), `proof_strength`, `policy_digest` and `evidence_digest`. A partial unique index (`uq_red_active_occurrence_action`) prevents duplicate active reviews (`PENDING_APPROVAL`, `APPROVED`, `RUNNING`) per occurrence and action. Optimistic `version` guards concurrent updates. Downgrade refuses to drop recorded review history. See [Red Team workflow](RED_TEAM.md).
 
+## Blue Team remediations
+
+Revision d9a73b1c4e20 extends `remediations` with nullable `occurrence_id` (indexed FK to `vulnerability_occurrences`), `scan_id` (FK to `scans`), `commit_id` (FK to `commits`), `owner_id` (FK to `users`), `priority` (checked `P1`–`P4`), `advisory_id` and `updated_at`. Existing remediation records remain valid. API validation enforces allowlisted `source` values and advisory/CWE formats without breaking legacy fixture rows. Downgrade refuses to discard populated occurrence, priority or advisory metadata. See [Blue Team workflow](BLUE_TEAM.md).
+
+

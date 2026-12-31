@@ -91,3 +91,17 @@ All endpoints require an active owner bearer session and `RED_TEAM_ENABLED=true`
 | POST /api/v1/red-team/reviews/{review_id}/cancel | 200 `CANCELLED` for `PENDING_APPROVAL` or `APPROVED` reviews |
 | POST /api/v1/red-team/reviews/{review_id}/decision | 200 recorded verdict (`VERIFIED`, `REJECTED`, `SUSPECTED`, `INCONCLUSIVE`) bound to exact echoed `evidence_digest`. `VERIFIED` requires signed evidence |
 
+## Blue Team vulnerability management
+
+All endpoints require an active owner bearer session. Foreign, archived and missing resources return `404`. See [Blue Team workflow](BLUE_TEAM.md).
+
+| Method and path | Response |
+|---|---|
+| GET /api/v1/blue-team/repositories/{repository_id}/findings | Paginated owner-scoped findings with deterministic `priority`, `priority_reasons`, `advisory`, commit SHAs and counts. Filters: `branch_id`, `status`, `severity`, `scanner` |
+| GET /api/v1/blue-team/findings/{vulnerability_id} | Full finding detail with chronological occurrence timeline across commits, remediations and Red Team review summaries |
+| POST /api/v1/blue-team/findings/{vulnerability_id}/status | Transition lifecycle state with required `rationale`. `RESOLVED` requires a complete, covering, non-limited `verification_scan_id` with zero observations (`409` otherwise) |
+| POST /api/v1/blue-team/findings/{vulnerability_id}/remediations | 201 `PENDING` remediation optionally bound to an exact `occurrence_id` (deriving `scan_id` and `commit_id`), `priority` and validated `advisory_id` |
+| POST /api/v1/blue-team/remediations/{remediation_id}/verify | Verify remediation against a complete covering scan (`VERIFIED` if absent, `FAILED` and reopen if still observed) |
+| GET /api/v1/blue-team/repositories/{repository_id}/export/defectdojo | Read-only one-way JSON export isolated by `branch_id` and `tool` with `close_old_findings: false` (no outbound HTTP) |
+
+
