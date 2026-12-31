@@ -45,4 +45,4 @@ Sign in, create a project, connect GitHub, select a repository and follow assess
 ## Integration and verification
 
 - 19 integrates the dashboard with the versioned local API, paginated GitHub installation and repository discovery, branch selection, explicit consent and connection status. The [deployment probe](DEPLOYMENT.md) preserves host validation.
-- 20 is next. Verify the [GitHub App and webhook workflow](GITHUB_INTEGRATION.md) using an authorized test installation, repository and HTTPS ingress. Keep the outstanding 08 and 11 execution limits separate from evidence review.
+- 20 is partial. The [verification CLI](GITHUB_INTEGRATION.md#verify-a-designated-test-installation) checks App configuration and correlates delivery summaries with local synchronization. Live OAuth, installation, push and redelivery verification still require an authorized test installation, repository and HTTPS ingress. Keep the outstanding 08 and 11 execution limits separate from evidence review.

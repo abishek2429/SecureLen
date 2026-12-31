@@ -1,7 +1,8 @@
 # SecureLen project state
 
-- **Current** — Prompt 19 integrates the [dashboard connection flow](USER_GUIDE.md#user-journey), local proxy and deployment health probe. Production gates remain open in [DEPLOYMENT.md](DEPLOYMENT.md).
-- **Next** — Prompt 20, live GitHub App and webhook verification with an authorized test repository and reachable callback URLs. Local tests use mocked GitHub responses.
+- **Current** — Prompt 20 is partial. [Read-only verification](GITHUB_INTEGRATION.md#verify-a-designated-test-installation) is available. The workspace has no configured SecureLen GitHub App, designated test installation or approved HTTPS webhook URL.
+- **Last completed** — Prompt 19 integrated dashboard connection, local proxy and the deployment health probe.
+- **Next** — Finish Prompt 20 on an authorized test deployment. Record actual OAuth and installation callbacks, verified push synchronization and redelivery before advancing.
 - **Outstanding** — Production readiness gates remain open: pin container base images by digest, review Redis 7.4 RSALv2/SSPLv1 licensing, provision restricted DB roles/TLS ingress/isolated sandbox volume, verify live GitHub App + webhook delivery, automate live scanner execution (Prompts 08/11), add multi-user RBAC (Prompt 12), configure an approved AI provider if desired (Prompt 14), and provision an isolated lab before enabling dynamic execution (Prompt 15).
 
 ## Working foundation
@@ -32,6 +33,14 @@ Retain the modular backend and workers. Synchronization cannot certify coverage.
 Live private GitHub and webhook verification requires an authorized App, test repository, secrets and reachable HTTPS ingress. Before operational use require appropriate content licenses, provenance checks, isolated execution with verified quotas and an authorized immutable snapshot resolver. Fixture inputs cannot be used as security policy. Gitleaks reports have partial coverage. Semgrep uses the experimental native CLI. OSV ran with synthetic local data only. Deployment resource limits, distributed storage locking and server license review remain open.
 
 ## Latest local checks
+
+2026-12-31 for Prompt 20.
+
+- From backend, `uv run python -m app.github.verify local` exited 1 because the GitHub App is unconfigured. No authenticated App request, live callback or live delivery was attempted.
+- `SECURELEN_TEST_POSTGRES=1 uv run pytest -q tests/test_github_verify.py tests/test_github.py tests/test_webhooks.py tests/test_sync.py tests/test_continuous.py tests/test_security.py` passed 47 tests. The targeted suite used mocked GitHub, signed synthetic pushes, local Git, disposable PostgreSQL and Redis, and Celery. The verifier matched the exact snapshot, rejected wrong identifiers and a disconnected grant, and confirmed a synthetic redelivery kept the same job.
+- `uv lock --check`, Ruff lint and formatting, eight frontend tests, frontend lint, production frontend build and discovery of all 23 project skills passed. The full backend regression result below is from Prompt 19.
+
+## Previous dashboard checks
 
 2026-12-31 for Prompt 19.
 

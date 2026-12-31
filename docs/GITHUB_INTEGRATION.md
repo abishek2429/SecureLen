@@ -113,3 +113,31 @@ A deletion schedules an internal CHECK_BRANCH job without a SHA. A verified miss
 For local verification use `SECURELEN_TEST_POSTGRES=1 uv run pytest -q tests/test_webhooks.py` in backend. Fixtures sign synthetic events and use disposable services, mock GitHub and local Git. Live delivery needs a separate authorized environment.
 
 Official references include GitHub's [signature guidance](https://github.com/github/docs/blob/main/content/webhooks/using-webhooks/validating-webhook-deliveries.md), [delivery guidance](https://github.com/github/docs/blob/main/content/webhooks/using-webhooks/best-practices-for-using-webhooks.md) and [webhook-push schema](https://github.com/github/rest-api-description/blob/main/descriptions/api.github.com/api.github.com.json).
+
+## Verify a designated test installation
+
+Use a dedicated, authorized test App and a disposable test repository. Run these checks from `backend` on a trusted operator host. Supply App settings through the deployment secret manager or a private root `.env` and keep the signing key outside the checkout. Use a read-only PostgreSQL role for the verification process. Never paste credentials, raw deliveries or callback queries into a ticket or terminal command.
+
+1. Apply the [settings](#settings) and [push webhook setup](#push-webhooks). Set `WEBHOOK_URL` in the shell to the exact public HTTPS webhook URL, without credentials or query parameters. The CLI compares this string with GitHub's configuration and never requests that URL.
+2. Check the local settings, then authenticate to the designated App. The first command is offline. The second uses the existing JWT adapter to read only [App metadata](https://docs.github.com/en/rest/apps/apps?apiVersion=2026-03-10#get-the-authenticated-app) and [hook configuration](https://docs.github.com/en/rest/apps/webhooks?apiVersion=2026-03-10#get-a-webhook-configuration-for-an-app).
+
+   ```sh
+   uv run python -m app.github.verify local
+   uv run python -m app.github.verify app --webhook "$WEBHOOK_URL"
+   ```
+
+   Check that the ID, slug and OAuth client ID match, permissions are exactly Metadata and Contents read-only, Push is subscribed, and the hook uses JSON, a secret and TLS verification. GitHub masks the secret. Only an actual signed delivery tests agreement. These checks cannot establish OAuth success, callback reachability or worker health.
+3. Complete the [browser workflow](USER_GUIDE.md#user-journey) with the test account. Verify both callback redirects, administrator access and a successful initial synchronization. Use the local repository UUID from the project repository list as `CONNECTION`. Record the exact monitored branch as `BRANCH`. Use a fresh authorized push to that branch and wait for the repositories worker and the following dispatch poll. Keep the head stable during verification.
+4. Set `DELIVERY` to the original push's `X-GitHub-Delivery` GUID in **Advanced → Recent deliveries** and `SHA` to the expected 40-character commit hash from the trusted test history. Use the GUID rather than the numeric delivery record ID. Run the first check, then redeliver that same push from GitHub and run the second check.
+
+   ```sh
+   uv run python -m app.github.verify push --webhook "$WEBHOOK_URL" \
+     --connection "$CONNECTION" --delivery "$DELIVERY" --branch "$BRANCH" --sha "$SHA"
+   # After authorized redelivery
+   uv run python -m app.github.verify push --webhook "$WEBHOOK_URL" \
+     --connection "$CONNECTION" --delivery "$DELIVERY" --branch "$BRANCH" --sha "$SHA" --redelivered
+   ```
+
+5. Confirm the job ID is unchanged in sync history after redelivery. Retain a private record of the revision tested, UTC time, check outcomes and any missing evidence. Disconnect the test connection when finished if appropriate.
+
+A failed check exits nonzero. The push check joins the processed receipt and per-connection dispatch to a completed PUSH job and an available snapshot record at the exact observed and synchronized head. It checks the current active grant and uses the first 100 [delivery summaries](https://docs.github.com/en/rest/apps/webhooks?apiVersion=2026-03-10#list-deliveries-for-an-app-webhook) to match the GUID, installation, GitHub repository and HTTP 202. Redelivery mode requires both original and redelivery summaries. It never fetches individual payloads, submits events or changes a baseline. A pending poll, newer head, rotated connection, failed job, missing snapshot or older delivery outside this window leaves verification incomplete. The result does not certify physical snapshot contents or assessment coverage.

@@ -97,7 +97,7 @@ Read [repository synchronization](docs/REPOSITORY_SYNC.md) before connecting a r
 
 ## Phase 6 GitHub push delivery
 
-See [push webhook setup](docs/GITHUB_INTEGRATION.md#push-webhooks) for the secret, HTTPS endpoint, two worker queues, Celery Beat and recovery steps. Keep delivery disabled until configuration is complete.
+See [push webhook setup](docs/GITHUB_INTEGRATION.md#push-webhooks) for the secret, HTTPS endpoint, two worker queues, Celery Beat and recovery steps. Keep delivery disabled until configuration is complete. The [operator verification guide](docs/GITHUB_INTEGRATION.md#verify-a-designated-test-installation) covers offline configuration checks, read-only App metadata and matching an authorized push and redelivery to a synchronized snapshot.
 
 ## Phase 7 scanner adapter tests
 
