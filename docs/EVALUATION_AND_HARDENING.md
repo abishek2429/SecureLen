@@ -43,6 +43,8 @@ The test invokes dispatch, graph preparation and signed evidence polling directl
 
 ## Reproducible scope-selection benchmark
 
+The original comparison below exercises a full fallback. The [paired evaluation](PERFORMANCE_EVALUATION.md) adds smaller scopes, measured Git comparisons, independently labelled controls and signed report review.
+
 Run from `backend`:
 
 ```sh

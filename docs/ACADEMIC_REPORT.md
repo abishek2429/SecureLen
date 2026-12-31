@@ -53,6 +53,10 @@ Executed 2026-12-31 via `uv run python ../scripts/benchmark_comparison.py` (`mod
 
 Single-process warm timings: `295.132 ms` (import-graph extraction for both revisions), `3.707 ms` (impact scope selection), `4,236,847` peak Python bytes (~4.04 MiB).
 
+## Paired review results (Prompt 23)
+
+The [performance evaluation](PERFORMANCE_EVALUATION.md) expands the experiment to 11 independent scenarios at two sizes. In the six cases with a complete targeted report, the dependency-aware plan selected 25 of 126 source file instances and included all 14 expected affected instances. Changed-only selection missed seven. Four other cases required full review and one supplied incomplete evidence. Graph preparation dominated local costs. The evidence does not establish end-to-end speedup or detection accuracy.
+
 ## Delivery ledger (Prompts 01–18)
 
 | Prompts | Scope | Status |

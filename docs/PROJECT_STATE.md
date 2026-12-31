@@ -1,8 +1,8 @@
 # SecureLen project state
 
 - **Deferred** — Prompt 20 live verification is on hold at user request. [Read-only verification](GITHUB_INTEGRATION.md#verify-a-designated-test-installation) is available. The workspace has no configured SecureLen GitHub App, designated test installation or approved HTTPS webhook URL.
-- **Last completed locally** — Prompt 22 adds the [Chromium dashboard journey](EVALUATION_AND_HARDENING.md#browser-journey) and keeps retest outcomes visible for the matching finding, scan and remediation.
-- **Next** — Prompt 23, performance evaluation under the [comparison protocol](PROJECT_SCOPE.md#comparison-protocol). Separate scope selection and evidence handling from scanner execution.
+- **Last completed locally** — Prompt 23 measures [paired review scopes and signed evidence costs](PERFORMANCE_EVALUATION.md) on deterministic histories.
+- **Next** — Proposed Prompt 24, dashboard usability and accessibility across the [user journey](DEVELOPMENT_ROADMAP.md#prompt-16-user-journey).
 - **Outstanding** — Production readiness gates remain open: pin container base images by digest, review Redis 7.4 RSALv2/SSPLv1 licensing, provision restricted DB roles/TLS ingress/isolated sandbox volume, verify live GitHub App + webhook delivery, automate live scanner execution (Prompts 08/11), add multi-user RBAC (Prompt 12), configure an approved AI provider if desired (Prompt 14), and provision an isolated lab before enabling dynamic execution (Prompt 15).
 
 ## Working foundation
@@ -31,6 +31,8 @@
 
 - 22 adds an optional locked Playwright browser group for tests only. No new runtime dependency or migration. The browser uses mocked GitHub, signed test reports and isolated local services.
 
+- 23 reuses the local Git, graph, scope and evidence modules. The benchmark requires no new dependency, migration or runtime configuration. Pinned CLI controls are separate from the paired synthetic reviews. Live execution time and detection accuracy remain open.
+
 ## Decisions and blockers
 
 Retain the modular backend and workers. Synchronization cannot certify coverage. Preserve branch-specific trusted state and unassessed findings. See [branch semantics](ARCHITECTURE.md#branch-state-contract) and [MVP priorities](PROJECT_SCOPE.md#delivery-priorities).
@@ -38,6 +40,14 @@ Retain the modular backend and workers. Synchronization cannot certify coverage.
 Live private GitHub and webhook verification requires an authorized App, test repository, secrets and reachable HTTPS ingress. Before operational use require appropriate content licenses, provenance checks, isolated execution with verified quotas and an authorized immutable snapshot resolver. Fixture inputs cannot be used as security policy. Gitleaks reports have partial coverage. Semgrep uses the experimental native CLI. OSV ran with synthetic local data only. Deployment resource limits, distributed storage locking and server license review remain open.
 
 ## Latest local checks
+
+2026-12-31 for Prompt 23.
+
+- The [paired benchmark](PERFORMANCE_EVALUATION.md) ran with one warmup and nine measured repetitions at both sizes. All 66 CSV rows matched the two JSON results. A separate one-repeat CSV run reproduced all 33 small-corpus rows apart from repeat count, times and allocations. The original `benchmark_comparison.py` still selected a full fallback. All seven focused benchmark tests passed.
+- From backend, `SECURELEN_CHROMIUM=/usr/bin/chromium SECURELEN_TEST_BROWSER=1 SECURELEN_TEST_POSTGRES=1 SECURELEN_TEST_SCANNER_ARTIFACTS=/tmp/sl07 uv run --locked --group browser pytest -q --tb=short --durations=0` passed 202 tests including Chromium and six pinned CLI controls. Rootless Docker encountered a local port collision starting Redis for the webhook module. Repeating with the same settings and `pytest -q --tb=short tests/test_webhooks.py` passed all nine affected tests. All 211 passed across two runs. Use your own Chromium path and verified artifact directory.
+- All eight Vitest tests, frontend lint and build, uv lock check, Ruff lint and formatting, and discovery of 23 project skills passed. GitHub was mocked. No connected repository was scanned.
+
+## Previous browser checks
 
 2026-12-31 for Prompt 22.
 

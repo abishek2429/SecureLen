@@ -128,5 +128,6 @@ From backend run `uv run python -m app.impact "$BRANCH_ID"` on the restricted wo
 - [Remediation & fix verification](docs/REMEDIATION.md) — offline playbooks, opt-in grounded AI port and scoped offline retests.
 - [Controlled dynamic assessment](docs/DYNAMIC_ASSESSMENT.md) — authorized ZAP lab report import (live execution deferred).
 - [Evaluation & hardening](docs/EVALUATION_AND_HARDENING.md) — Prompt 17 audit fixes and `scripts/benchmark_comparison.py`.
+- [Performance evaluation](docs/PERFORMANCE_EVALUATION.md) — paired Git histories, scope omissions, signed evidence costs and reproducible CSV data.
 - [Deployment runbook](docs/DEPLOYMENT.md) — `compose.production.yaml`, Dockerfiles, backup, restore, rollback, SBOM (`scripts/generate_sbom.py`) and open production gates.
 - [User guide & demo script](docs/USER_GUIDE.md) and [academic technical report](docs/ACADEMIC_REPORT.md).
