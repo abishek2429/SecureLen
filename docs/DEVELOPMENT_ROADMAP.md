@@ -17,7 +17,11 @@ Implemented and verified locally with signed fixtures, PostgreSQL, Redis, Celery
 
 ## Remaining prompts
 
-Phase 2 covers open-source security tools (07–08), phase 3 core intelligence (09–11), phase 4 evidence review and remediation (12–15), and phase 5 platform delivery (16–18). All remain pending. Prompt 07 is next.
+Phase 2 covers open-source security tools (07–08), phase 3 core intelligence (09–11), phase 4 evidence review and remediation (12–15), and phase 5 platform delivery (16–18). Prompt 07 completed the [controlled fixture checks](SCANNER_ARCHITECTURE.md). Prompt 08 is partial. [Signed report review](FULL_ASSESSMENT.md), history and conditional publication are implemented. Automatic scanner execution on connected repositories remains outstanding. The tests use synthetic evidence and mocked GitHub.
+
+Prompt 09 implements [on-demand import graphs](IMPORT_GRAPHS.md) with local backfill and query tests. It uses the available snapshot and signed baseline contracts from 05 and 08 independently of scanner execution.
+
+Prompt 10 implements [change detection and impact review](CHANGE_IMPACT.md). Controlled histories verify exact commit comparisons, review selections from both graph versions and conservative widening. Prompt 11 is partial. Verified pushes can queue [signed incremental review](CONTINUOUS_REVIEW.md), including conservative full fallback and periodic refresh. Local synthetic tests verify carry checks and branch publication. The Prompt 08 execution gap remains. No live automatic scanner run has been verified. Prompt 12 has not started.
 
 | Prompt | Prerequisites | Prefer to reuse | Acceptance evidence |
 |---|---|---|---|

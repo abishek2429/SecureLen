@@ -49,3 +49,23 @@ Select securelen-scanner-integration for tool boundaries, securelen-code-intelli
 ## Push delivery
 
 Verify GitHub HMAC over bounded original bytes before parsing. Keep global receipt deduplication and per-connection dispatch atomic. Publish only committed work. Preserve authorization rechecks, immutable targets and deletion checks. Never log signatures or store raw payloads. Use signed synthetic events and disposable services for tests.
+
+## Scanner adapters
+
+Follow docs/SCANNER_ARCHITECTURE.md. Keep CLI fixture execution separate from application processes. Never use test rules or synthetic advisories to certify coverage. Preserve the approved manifest, digest checks, strict path and detector validation and sanitized errors. Run the opt-in lab when changing a pin or tool contract and report any skipped CLI cases.
+
+## Full assessment review
+
+Keep the reviewer private key outside SecureLen. Bind already redacted evidence to the exact attempt, connection, head, snapshot and policy. Hold a snapshot reader lease and recheck authority and branch version before atomic publication. Missing, partial, failed or stale reviews must preserve the prior baseline and cannot resolve absent findings. See docs/FULL_ASSESSMENT.md.
+
+## Import graphs
+
+Follow docs/IMPORT_GRAPHS.md. Treat imports as possible file dependencies and retain explicit gaps. Use the shared manifest and a leased snapshot, preserve historical graph versions and bump the extractor version on semantic changes. Never load submitted configuration, resolve via host packages or infer assessment coverage from a graph.
+
+## Change impact
+
+Use the [impact review contract](docs/CHANGE_IMPACT.md). Compare the branch's eligible scan to the synchronized target. Keep exact commit pairs, both rename paths, historical reverse edges and per-tool fallback reasons. Never promote a review inventory to executed coverage or close findings from a diff.
+
+## Continuous evidence review
+
+Follow [continuous review](docs/CONTINUOUS_REVIEW.md). Keep automatic review opt-in and independent of the fixture lab. Bind reuse to the signed baseline, exact unchanged hashes and approved file-local policy. Distinguish fresh confirmation from carried evidence. Incremental attempts never renew the full-review deadline. Preserve unobserved findings and test failure, replay, supersession and fallback paths.

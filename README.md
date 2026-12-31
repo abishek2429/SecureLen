@@ -1,6 +1,6 @@
 # SecureLen
 
-SecureLen studies whether dependency-aware reassessment can reduce work while preserving security coverage. The [API](docs/API_DESIGN.md) supports accounts, projects, optional GitHub App connections and queued Git snapshots. The UI is a landing page. Signed GitHub pushes can trigger synchronization. Assessments are pending.
+SecureLen studies whether dependency-aware reassessment can reduce work while preserving security coverage. The [API](docs/API_DESIGN.md) supports accounts, projects, optional GitHub App connections and queued Git snapshots. The UI is a landing page. Signed GitHub pushes can trigger synchronization. SecureLen can review existing signed scanner reports and publish branch-specific baselines. Scanner execution is confined to controlled test fixtures.
 
 Start with [current status and next prompt](docs/PROJECT_STATE.md). See the [implementation audit](docs/IMPLEMENTATION_AUDIT.md), [reuse decisions](docs/OPEN_SOURCE_STRATEGY.md), [component register](docs/THIRD_PARTY_COMPONENTS.md), [scanner design](docs/SCANNER_ARCHITECTURE.md) and [roadmap](docs/DEVELOPMENT_ROADMAP.md).
 
@@ -98,3 +98,23 @@ Read [repository synchronization](docs/REPOSITORY_SYNC.md) before connecting a r
 ## Phase 6 GitHub push delivery
 
 See [push webhook setup](docs/GITHUB_INTEGRATION.md#push-webhooks) for the secret, HTTPS endpoint, two worker queues, Celery Beat and recovery steps. Keep delivery disabled until configuration is complete.
+
+## Phase 7 scanner adapter tests
+
+The [scanner lab](docs/SCANNER_ARCHITECTURE.md#reproduce-the-six-cli-checks) runs pinned tools on inert local fixtures. Set SECURELEN_TEST_SCANNER_ARTIFACTS only for these opt-in checks. Ordinary tests cover the adapter contract without external binaries.
+
+## Phase 8 evidence review
+
+[Full assessment setup](docs/FULL_ASSESSMENT.md) covers migration f6c82112c982, the reviewer public key, policy digest, private report inbox and securelen.baseline worker. Review is opt-in. The existing GitHub integration remains usable with these settings blank.
+
+## Phase 9 import graphs
+
+[Build and query commit-specific import graphs](docs/IMPORT_GRAPHS.md) for the synchronized head and existing trusted baseline. Use migration b73e0126ca42 and the restricted operator command. Graph generation is on demand.
+
+## Phase 10 change impact
+
+From backend run `uv run python -m app.impact "$BRANCH_ID"` on the restricted worker after graph preparation. The [impact review guide](docs/CHANGE_IMPACT.md) explains the Git comparison, optional file-local policy digest, fallback reasons and private JSON format. This command only records file changes and proposes review inventories.
+
+## Phase 11 continuous evidence review
+
+[Push-triggered review](docs/CONTINUOUS_REVIEW.md) is disabled by default. It reuses the signed report inbox and baseline worker, checks unchanged file evidence against the trusted branch version and schedules periodic full refreshes. The reviewer supplies existing reports independently. No scanner runs on connected repositories.

@@ -135,6 +135,7 @@ class RepositoryBranch(Record):
 
 
 class Scan(Record):
+    review_due_at: Mapped[datetime | None] = col(index=True)
     __tablename__ = "scans"
     repository_id: Mapped[UUID]
     branch_id: Mapped[UUID]
@@ -198,7 +199,19 @@ class CodeSymbol(Record):
     )
 
 
+class ImportGraph(Record):
+    __tablename__ = "import_graphs"
+    commit_id: Mapped[UUID] = col(ForeignKey("commits.id"))
+    extractor: Mapped[str]
+    digest: Mapped[str]
+    parsed: Mapped[int]
+    gaps: Mapped[dict] = col(JSONB)
+    __table_args__ = (Unique("commit_id", "extractor"), Unique("commit_id", "id"))
+
+
 class CodeRelationship(Record):
+    graph_id: Mapped[UUID | None]
+    source_line: Mapped[int | None]
     __tablename__ = "code_relationships"
     commit_id: Mapped[UUID]
     source_file_id: Mapped[UUID]
@@ -207,6 +220,11 @@ class CodeRelationship(Record):
     target_symbol_id: Mapped[UUID | None]
     kind: Mapped[e.Edge] = choice(e.Edge)
     __table_args__ = (
+        FK(["commit_id", "graph_id"], ["import_graphs.commit_id", "import_graphs.id"]),
+        Check(
+            "graph_id IS NULL OR (kind='IMPORTS' AND source_line IS NOT NULL AND source_line>0)",
+            name="import_line",
+        ),
         *location("source_"),
         *location("target_"),
         Index(None, "commit_id", "source_file_id", "source_symbol_id"),
@@ -265,8 +283,8 @@ class Vulnerability(Record):
     fingerprint: Mapped[str]
     category: Mapped[str]
     cwe: Mapped[str | None]
-    severity: Mapped[e.Severity] = choice(e.Severity)
-    confidence: Mapped[float]
+    severity: Mapped[e.Severity | None] = choice(e.Severity)
+    confidence: Mapped[float | None]
     detection_source: Mapped[str]
     first_scan_id: Mapped[UUID]
     last_scan_id: Mapped[UUID]

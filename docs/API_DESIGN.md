@@ -30,7 +30,7 @@ Every auth POST requires the custom header `X-SecureLen: 1`. Browser requests wi
 
 Emails are lowercased. Passwords are 12–256 characters, hashed with Argon2id. Registration does not log in. Login returns access_token, token_type and expires_in seconds. Random 256-bit bearer and refresh credentials are independently generated. PostgreSQL stores SHA-256 digests only. Access lasts at most ten minutes. Refresh is host-only, HttpOnly, path /api/v1/auth, Secure in production and valid for a fixed seven-day session. Serialize client renewals. A row lock makes rotation single-use and immediately invalidates both old credentials. Reuse fails with 401. A lost rotation response requires login again. Logout revokes that session only. Active status is checked on each authenticated lookup. Already authorized in-flight operations may finish. There is no JWT signing key, external identity, email verification, recovery or automated expired-session cleanup.
 
-The projects.owned query scopes projects to authenticated owner and active state. Repository, scan, vulnerability and remediation access inherits that predicate via explicit joins. Future team membership belongs in that policy. Nonexistent, archived and foreign IDs return the same 404. Archive holds the row and all historical references. See [GitHub App routes](GITHUB_INTEGRATION.md) for repository and installation contracts. Scans and findings remain future work.
+The projects.owned query scopes projects to authenticated owner and active state. Repository, scan, vulnerability and remediation access inherits that predicate via explicit joins. Future team membership belongs in that policy. Nonexistent, archived and foreign IDs return the same 404. Archive holds the row and all historical references. See [GitHub App routes](GITHUB_INTEGRATION.md) for repository and installation contracts. See [assessment review](#full-assessment-review) for scans and findings.
 
 ## Errors and operational controls
 
@@ -61,3 +61,18 @@ See [synchronization API](REPOSITORY_SYNC.md#api) for asynchronous requests, job
 ## GitHub push receiver
 
 `POST /api/v1/integrations/github/webhook` authenticates with GitHub App HMAC instead of a browser session. Send application/json, X-Hub-Signature-256, X-GitHub-Delivery (UUID) and X-GitHub-Event. Branch pushes require installation.id, repository.id, repository.owner.id, ref, deleted and a 40-character lowercase hexadecimal after value. All zeros denotes deletion. Extra payload fields are discarded. Empty 202 covers queued, duplicate and ignored deliveries without revealing tenant information. Errors include 403 for signature rejection, 400 for invalid metadata or push input, 413 for oversize and 503 for unavailable configuration or database. See [delivery recovery](GITHUB_INTEGRATION.md#delivery-contract-and-recovery).
+
+## Full assessment review
+
+All endpoints require an active owner bearer session. Inaccessible resources return 404. See the [evidence contract](FULL_ASSESSMENT.md#evidence-contract). Reports are supplied independently of the API.
+
+[Continuous reviews](CONTINUOUS_REVIEW.md) use these same endpoints. PUSH is provisionally FULL until reuse checks succeed. The scan exposes base_commit_id for incremental attempts. coverage_details may include baseline_scan, ancestry, changes (a count), graph availability and fallback codes. Per-tool carried counts are separate from fresh confirmed units. A failed full_review_required attempt can be followed by a distinct FULL_FALLBACK ID. Poll the history to locate that attempt. No HTTP evidence submission is supported.
+
+| Method and path | Response |
+|---|---|
+| POST /api/v1/repositories/{repository_id}/scans | 202 for a new or matching pending FULL review. Only optional JSON field is branch, defaulting to the default branch. 409 if no eligible synchronized head or a PUSH attempt is pending, 503 if disabled. Ten requests per user per fixed minute |
+| GET /api/v1/repositories/{repository_id}/scans | Newest attempts first |
+| GET /api/v1/scans/{scan_id} | Revision and IDs, status, timestamps, duration, failure code, coverage and per-tool progress. review_ms measures report handling only |
+| GET /api/v1/scans/{scan_id}/findings | Occurrences with path, location, detector group, validation and optional severity. No report text. Check coverage even for empty lists |
+
+Lists use limit 1–100 (default 20) and offset 0–100000 (default 0). GET /api/v1/repositories/{repository_id}/sync/status exposes each branch's baseline_scan_id separately from its observed and synchronized revisions.

@@ -3,6 +3,7 @@ from fastapi.middleware.cors import CORSMiddleware
 from starlette.exceptions import HTTPException
 
 from app import api
+from app.assessments.routes import router as assessments
 from app.config import Settings, configure_logging
 from app.github import routes as github
 from app.github.webhooks import router as webhooks
@@ -47,6 +48,7 @@ def create_app():
         github.repositories,
         webhooks,
         synchronization,
+        assessments,
     ):
         app.include_router(
             router,

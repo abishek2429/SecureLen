@@ -26,6 +26,7 @@ from app.models import (
     RepositorySnapshot,
     Scan,
     User,
+    WebhookDispatch,
 )
 from app.models import SynchronizationJob as Job
 from app.projects import MissingProject
@@ -243,6 +244,23 @@ def perform(db, job, storage):
         if oid == observed:
             branch.latest_commit_id = current.id
             branch.missing = False
+            from app.assessments.service import schedule
+
+            db.flush()
+            if not branch.baseline_scan_id:
+                schedule(db, repo, branch, previous, "INITIAL_SYNC")
+            elif oid != baseline and (
+                job.trigger == "PUSH"
+                or db.scalar(
+                    select(WebhookDispatch.id)
+                    .where(
+                        WebhookDispatch.job_id == job.id,
+                        WebhookDispatch.target_sha == oid,
+                    )
+                    .limit(1)
+                )
+            ):
+                schedule(db, repo, branch, previous, "PUSH")
     audit(db, job, "clone_completed" if initial else "fetch_completed")
     audit(db, job, "snapshot_reused" if reused else "snapshot_created")
     return metrics

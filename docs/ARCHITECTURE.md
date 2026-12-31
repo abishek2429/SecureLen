@@ -1,6 +1,6 @@
 # Architecture
 
-React renders a landing page. FastAPI manages accounts, projects and GitHub connections. PostgreSQL holds durable state. Redis and Celery support diagnostics and authorized Git synchronization. [GitHub push dispatch](GITHUB_INTEGRATION.md#push-webhooks) uses a PostgreSQL outbox and Celery Beat. Assessment workflows remain planned. See the [audit](IMPLEMENTATION_AUDIT.md).
+React renders a landing page. FastAPI manages accounts, projects and GitHub connections. PostgreSQL holds durable state. Redis and Celery support diagnostics and authorized Git synchronization. [GitHub push dispatch](GITHUB_INTEGRATION.md#push-webhooks) uses a PostgreSQL outbox and Celery Beat. Optional [full assessment review](FULL_ASSESSMENT.md) checks externally signed evidence against a synchronized snapshot. See the [audit](IMPLEMENTATION_AUDIT.md).
 
 Use the [component decisions](OPEN_SOURCE_STRATEGY.md) and [adapter contracts](SCANNER_ARCHITECTURE.md). SecureLen selects scope, tracks evidence and coordinates publication. External tools supply analysis. Start with file import edges and reverse dependents across old and new snapshots. Import graphs alone cannot establish data flow.
 
@@ -16,11 +16,11 @@ These are logical responsibilities within a modular monolith. Reuse existing bac
 | github and sync | Verify grants, manage connections and translate authorized Git operations into immutable snapshots. |
 | github/webhooks and github/dispatch | Authenticate delivery, deduplicate and route exact revisions to authorized synchronization jobs. |
 | baseline | Baseline Analysis owns complete revision manifests, coverage and atomic publication. |
-| parsing | Code Parsing converts source into symbols, references and diagnostics via Python AST or Tree-sitter. |
-| graph | Dependency Graph resolves those references into versioned file and function edges using NetworkX. |
-| changes | Change Detection compares revisions and reports additions, edits, renames and removals. |
-| impact | Impact Analysis returns affected units, uncertainty and reasons for widening scope. |
-| orchestration | Incremental Scan Orchestrator selects full or targeted jobs, coordinates retries and records scope and timing. |
+| graph/extract and graph/analysis | Extract file imports and diagnostics using Python ast and Tree-sitter within resource limits. |
+| graph/service | Persist [versioned import graphs](IMPORT_GRAPHS.md) for synchronized and trusted revisions. Query reverse file dependencies with NetworkX. |
+| impact/changes and sync/git | Compare exact trees and validate additions, edits, renames and removals. |
+| impact/service and impact/scope | Record commit-pair changes and produce [private review inventories](CHANGE_IMPACT.md) with per-tool exclusions and reasons for widening scope. |
+| assessments/service and assessments/continuous | Queue [signed reviews](CONTINUOUS_REVIEW.md), verify incremental evidence reuse and schedule periodic full renewal. |
 | red_team | Red Team owns the future authorization gate for isolated validation and evidence provenance. |
 | blue_team | Blue Team reviews evidence, prioritizes remediation and tracks verification status. |
 | intelligence and verification | Optional provider-independent structured remediation uses minimized evidence. Separate retests verify fixes without requiring a model. |
@@ -28,7 +28,9 @@ These are logical responsibilities within a modular monolith. Reuse existing bac
 | reporting | Reporting and Notification renders approved records and delivers updates to permitted recipients. |
 | api and frontend | API and Dashboard accept requests and display persisted state. Routes delegate decisions to application services. |
 
-The protocols in app/ports.py separate tools and AI providers. Future Semgrep, Gitleaks, OSV-Scanner and ZAP adapters must enforce job scope, normalize evidence and distinguish failed execution from empty results. The [Phase 3 API and worker](API_DESIGN.md) support project management and diagnostics. Assessment adapters remain unimplemented.
+Graph construction is currently a separate operator action. It reuses file identities from sync/manifest and cannot publish a trusted scan. Joint graph and assessment publication below is a future workflow.
+
+The protocols in app/ports.py separate tools and AI providers. The [scanner boundary](SCANNER_ARCHITECTURE.md) normalizes Semgrep, Gitleaks and OSV-Scanner reports and tracks coverage independently of persistence. The [Phase 3 API and worker](API_DESIGN.md) support project management and diagnostics. Only the fixture lab executes tools. The baseline worker verifies existing reports, stores observations and conditionally publishes scanner coverage. ZAP remains future work.
 
 ## Branch state contract
 
@@ -42,6 +44,8 @@ Keep the latest observed GitHub head, synchronized revision, last attempted targ
 4. Publish the graph, revision and finding state together only after required work succeeds. Preserve incomplete attempts separately.
 
 ## Subsequent pushes
+
+Opt-in [continuous review](CONTINUOUS_REVIEW.md) links push synchronization to signed evidence review. It recomputes the file-level comparison at receipt and can publish a compatible incremental baseline. Graph preparation remains a separate operator action. Automatic scanner execution, symbol-level analysis and automatic finding closure are outside this implementation.
 
 1. Authenticate and deduplicate delivery. Recheck each monitored connection and synchronize the exact target. Compare the last successful baseline for that repository and branch with the pinned new head, accounting for missed pushes.
 2. Diff both trees. Use old edges to locate consumers of removed symbols. Reparse changed units and update edges. Follow reverse dependencies transitively across both graph versions, including cycles only once.

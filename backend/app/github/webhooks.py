@@ -8,20 +8,18 @@ from uuid import UUID
 
 from fastapi import APIRouter, HTTPException, Request, Response
 from pydantic import BaseModel, ConfigDict, Field, TypeAdapter, ValidationError
-from sqlalchemy import func, literal, select
+from sqlalchemy import func, literal
 from sqlalchemy.dialects.postgresql import insert
 from starlette.concurrency import run_in_threadpool
 
 from app.database import session
-from app.enums import Account, Connection, Processing
+from app.enums import Processing
 from app.github.config import configuration
 from app.github.schemas import BranchName, ExternalID
+from app.github.service import active_connections
 from app.models import (
-    GitHubIdentity,
-    Project,
     Repository,
     RepositoryBranch,
-    User,
     WebhookDispatch,
     WebhookEvent,
 )
@@ -49,26 +47,6 @@ class Push(BaseModel):
     deleted: bool
 
 
-def recipients():
-    """Require active local authority both at receipt and at dispatch."""
-    return (
-        select(Repository, RepositoryBranch, User)
-        .join_from(Repository, RepositoryBranch)
-        .join_from(Repository, Project)
-        .join_from(Project, User)
-        .join_from(Repository, GitHubIdentity)
-        .where(
-            Repository.provider == "github",
-            Repository.status == Connection.CONNECTED,
-            Repository.connected_at.is_not(None),
-            Project.archived_at.is_(None),
-            User.status == Account.ACTIVE,
-            GitHubIdentity.user_id == User.id,
-            RepositoryBranch.monitoring.is_(True),
-        )
-    )
-
-
 def record(delivery, digest, push, name):
     now = datetime.now(UTC)
     with session() as db, db.begin():
@@ -90,7 +68,7 @@ def record(delivery, digest, push, name):
         # Set-based fan-out avoids loading users, credentials or repository
         # metadata into the receiver, even for a widely shared installation.
         links = (
-            recipients()
+            active_connections()
             .where(
                 Repository.github_repository_id == push.repository.id,
                 Repository.github_owner_id == push.repository.owner.id,

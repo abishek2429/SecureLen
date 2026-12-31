@@ -13,3 +13,5 @@ Use [project state](PROJECT_STATE.md) for current status and continuation. These
 
 - Prompt 06A records the open-source-first strategy and revised roadmap. Prompt 06 has delivery persistence only. Webhook processing remains outstanding before continuous assessments. See IMPLEMENTATION_AUDIT.md.
 - Prompt 06 completed after 06A. Signed GitHub pushes enqueue exact-commit synchronization through durable per-connection dispatches. See GITHUB_INTEGRATION.md. Live delivery remains unverified.
+- Prompt 07 added a shared JSON adapter and exercised three pinned CLIs on inert fixtures. The lab is test-only. See SCANNER_ARCHITECTURE.md for limitations and PROJECT_STATE.md for current gates.
+- Prompt 08 adds optional signed evidence review, observation history and conditional scanner baseline publication. See FULL_ASSESSMENT.md. Connected repository scanner execution remains outstanding.

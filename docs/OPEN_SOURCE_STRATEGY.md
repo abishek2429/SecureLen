@@ -51,3 +51,23 @@ Defer UI selection to 16. Evaluate shadcn/ui for accessible controls, React Flow
 ## Push delivery
 
 Prompt 06 reuses Python hmac and GitHub's [documented delivery contract](GITHUB_INTEGRATION.md#push-webhooks), PostgreSQL conflict handling and Celery Beat. A second broker or webhook relay would add another credential and payload boundary. The built-in scheduler requires a running Beat process and introduces polling delay. No new package or license was added.
+
+## Prompt 07 verification
+
+The [lab](SCANNER_ARCHITECTURE.md) reuses three pinned upstream CLIs and Pydantic for JSON validation. Native Semgrep avoids a second Python environment but its experimental mode requires version-specific tests. Gitleaks does not establish coverage from JSON alone. OSV's offline database permits a synthetic advisory without sending dependency information externally. Recheck [artifact pins and rights](THIRD_PARTY_COMPONENTS.md#prompt-07-fixture-artifacts) on updates. No application package was added.
+
+## Prompt 08 review
+
+Reuse the installed cryptography Ed25519 verifier, Pydantic report adapters, snapshot reader, SQLAlchemy transactions and existing Beat scheduler. The [signed evidence workflow](FULL_ASSESSMENT.md) adds a trusted external reviewer requirement. No additional package, signing service or application-host scanner is installed.
+
+## Prompt 09 import analysis
+
+Reuse Python ast, [pinned Tree-sitter bindings and two grammars](THIRD_PARTY_COMPONENTS.md#prompt-09-import-graph-dependencies), NetworkX and the existing manifest and relationship tables. Direct grammar bindings operate on bytes without loading submitted packages or configuration. The adapter only maps supported import syntax to candidate paths in a fixed manifest. Leave ambiguous or unsupported decisions explicit. Defer dependency-cruiser until package-resolution coverage justifies an additional Node runtime and filesystem policy on workers. Grimp still assumes importable package layouts. See [supported relationships](IMPORT_GRAPHS.md#coverage). Version changes create a separate graph and require backfill. The prior lock and extractor can still read their own graphs.
+
+## Prompt 10 change impact
+
+Reuse the restricted [Git diff](https://git-scm.com/docs/git-diff) adapter for machine-readable rename detection, existing revision and evidence contracts and NetworkX [multi-source breadth-first layers](https://networkx.org/documentation/stable/reference/algorithms/generated/networkx.algorithms.traversal.breadth_first_search.bfs_layers.html). Another Git binding would duplicate the cache and process controls. A graph server would add an unnecessary trust boundary. SecureLen owns the [review policy](CHANGE_IMPACT.md), branch fencing and mapping of historical paths. No additional dependencies.
+
+## Prompt 11 evidence orchestration
+
+Reuse PostgreSQL row locks and due timestamps, existing Celery Beat, Redis and the baseline worker. Reuse the Ed25519 packet verifier and [impact service](CHANGE_IMPACT.md) for the [continuous review contract](CONTINUOUS_REVIEW.md). A separate workflow service would split publication and recovery across two durable stores. The trade-off is polling latency and explicit worker capacity limits. The current implementation depends on external evidence and does not establish scanner execution.

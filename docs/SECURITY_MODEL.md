@@ -27,3 +27,17 @@ Treat repository text, external documentation and tool responses as untrusted da
 ## Push ingress
 
 Authenticate original bytes with a dedicated high-entropy GitHub App secret and constant-time signature comparison. GitHub signs the body only. Treat delivery and event headers as untrusted routing metadata. A second unique digest blocks identical signed bytes under a changed delivery UUID. This can also suppress byte-identical legitimate pushes. There is no signed freshness timestamp. Preserve receipts, use TLS, limit request rate at ingress and reconcile missed heads manually. Never grant access based on payload fields alone. Recheck the current connection and provider permissions. See [push controls](GITHUB_INTEGRATION.md#push-webhooks).
+
+## Assessment evidence
+
+The [reviewer's public key](FULL_ASSESSMENT.md#configuration) is a deployment-wide trust anchor. Reviewers can attest to coverage across projects, so restrict signing authority, independently verify file execution and approved policy, and audit key and policy changes. Separate deployments are required for independent signing domains. Protect the private inbox and never accept signed reports from repository paths. Validate exact packet binding and recheck authorization and branch version at publication. Treat every report as untrusted even after authentication. Keep pre-redacted inputs private. No external assessment engine runs on the application host.
+
+## Static import analysis
+
+The [graph operation](IMPORT_GRAPHS.md) is restricted to trusted operators. The parser receives a bounded manifest and text on stdin, runs with an empty environment, isolated Python imports, neutral working directory, resource limits and suppressed stderr. It never imports repository packages, loads project configuration or opens a path supplied by an import. Output is restricted to file indices, lines and known codes. Private paths remain sensitive in the database and query output.
+
+Native parsers can fail on hostile input. Process limits do not isolate a compromised native extension from the worker account or network. Restrict use to controlled fixtures until a separate low-privilege execution boundary denies network, credentials, host process access and unrelated filesystem access and enforces quotas. Keep provider and database access in the supervisor. No deployment isolation is provisioned by this phase.
+
+## Continuous evidence reuse
+
+Treat the [signed carry statement](CONTINUOUS_REVIEW.md#signed-packet) as an independent reviewer assertion. Check the exact branch baseline, previous packet, signer and detector identities, immutable current and historical hashes, graph-based scope and full-review age before accepting it. Only unchanged file-local evidence qualifies. Keep carried paths and impact reasons private. Preserve separate fresh and carried counts. No repository-supplied file, advisory inventory or unsigned reviewer assertion may create trust. A compromised signer can make false assertions about external work. Rotate keys and require fresh full review after a trust change.

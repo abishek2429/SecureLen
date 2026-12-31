@@ -1,6 +1,6 @@
 # GitHub App integration
 
-Phase 4 connects metadata and records monitoring intent. Phase 5 adds [queued repository synchronization](REPOSITORY_SYNC.md) after connection. Phase 6 adds optional [push delivery](#push-webhooks). Assessments remain pending. The React landing page does not implement an integration UI.
+Phase 4 connects metadata and records monitoring intent. Phase 5 adds [queued repository synchronization](REPOSITORY_SYNC.md) after connection. Phase 6 adds optional [push delivery](#push-webhooks). Optional signed report review follows synchronization. The React landing page does not implement an integration UI.
 
 ## Register a development App
 
@@ -108,7 +108,7 @@ Beat sends a short-lived poll every 10 seconds to securelen.internal. A poll cla
 
 Check host, App configuration, secret and proxy byte preservation for failures. GitHub expects a response within 10 seconds. Use Recent deliveries to redeliver missed requests. Payloads above 2 MiB require manual synchronization. Accepted deliveries deduplicate even after failure. After retry exhaustion correct the cause, verify authorization, then use manual sync with the original target SHA. Do not substitute the current head for an unavailable target. Reconcile missed events explicitly. There is no automatic GitHub delivery backfill.
 
-A deletion schedules an internal CHECK_BRANCH job without a SHA. A verified missing branch is flagged missing, preserving monitoring intent and history. An existing branch makes the old deletion a no-op. Recreated branches can synchronize again. Only a successful sync of the verified current head advances synchronized state. An unreachable force-pushed target may fail. No scan or baseline is created.
+A deletion schedules an internal CHECK_BRANCH job without a SHA. A verified missing branch is flagged missing, preserving monitoring intent and history. An existing branch makes the old deletion a no-op. Recreated branches can synchronize again. Only a successful sync of the verified current head advances synchronized state. An unreachable force-pushed target may fail. Configured current-head synchronization without an existing branch baseline can queue [evidence review](FULL_ASSESSMENT.md). Synchronization alone cannot establish a baseline.
 
 For local verification use `SECURELEN_TEST_POSTGRES=1 uv run pytest -q tests/test_webhooks.py` in backend. Fixtures sign synthetic events and use disposable services, mock GitHub and local Git. Live delivery needs a separate authorized environment.
 

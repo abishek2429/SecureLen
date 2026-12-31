@@ -94,3 +94,21 @@ Revision 16342bd99483 adds bounded commit message and committer fields, synchron
 ## Push delivery persistence
 
 Revision 45a122b1bf20 retains legacy WebhookEvent repository links as nullable. New global receipts are unique by provider and delivery ID and separately by SHA-256 body digest. PROCESSED on a receipt means routing committed, even for zero recipients. WebhookDispatch is unique per event and local repository. It binds the branch, installation, connection time and exact target (null for deletion). Indexed due_at drives polling. A job link and attempt count track processing until terminal PROCESSED or FAILED with null due_at. Prior jobs remain in sync history. Retain receipts for replay protection. Downgrade refuses to discard recorded push deliveries. Back up and reconcile them before any schema rollback.
+
+## Full assessment reviews
+
+Revision f6c82112c982 adds indexed scans.review_due_at. Due rows represent pending work or running claims awaiting recovery. Terminal rows clear the field. Existing history is untouched. Unknown severity and confidence are nullable to avoid inventing ratings. PostgreSQL rejects a downgrade to NOT NULL if unknown ratings exist. Back up and review data before rollback.
+
+Scanner coverage details include branch version, policy and snapshot digests, tool counts, limitations and a digest of the signed packet after successful decoding. Per-commit SourceFile rows retain content hashes. INITIAL_FULL targets describe the requested snapshot, including for manual full reviews. They do not assert per-file execution. A SHA-256 of scanner, approved detector and path separated by NUL groups observations per branch. Multiple locations remain distinct occurrences. Renames can create new groups. Reobserved resolved findings reopen. Missing observations never close groups. See [publication rules](FULL_ASSESSMENT.md#workflow).
+
+## Import graphs
+
+Revision b73e0126ca42 adds import_graphs with one immutable record per commit and extractor version, including snapshot digest, parser input count and JSONB location diagnostics. Existing source_files supply nodes. Optional graph_id and source_line on code_relationships preserve older records. A composite foreign key ties graph and endpoints to the same commit. Graph edges require IMPORTS and a positive line number. Existing forward and reverse commit indexes remain applicable. [Backfill](IMPORT_GRAPHS.md) is independent of scan history. The scan's original graph flag still describes the evidence at review time. Downgrade discards new graph records and their edges only. Back up first and test only on disposable databases.
+
+## File change history
+
+Prompt 10 reuses code_changes and the revision pair index. The [comparison service](CHANGE_IMPACT.md) serializes writes under the repository row lock, reuses identical metadata for an immutable commit pair across branches and rejects conflicting rows. Branch-specific findings and review selections stay separate. Empty comparisons create no rows. File-only comparisons leave line_ranges null. No new migration or scan target writes are required.
+
+## Continuous evidence lineage
+
+[Push reviews](CONTINUOUS_REVIEW.md) reuse scans.review_due_at, the eligible branch baseline key, scan_targets, occurrences and immutable source_files. PUSH starts as FULL pending verification. The switch to INCREMENTAL and assignment of base_commit_id share a database flush. Private coverage_details retains the prior scan ID and packet digest, full review ID and expiry, signer and detector digests, graph version, impact reasons, carried paths and per-tool counts. A carried path receives no new occurrence merely for reuse. Scan targets describe the combined snapshot inventory. Unchanged inputs needed for whole-snapshot evidence can have FULL_FALLBACK reason even within an incremental attempt. Publication still requires complete verified policy coverage and the expected branch state. No schema change.

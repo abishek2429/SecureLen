@@ -5,11 +5,19 @@ from sqlalchemy import select
 from sqlalchemy.orm import selectinload
 
 from app import projects
+from app.enums import Account
 from app.enums import Connection as State
 from app.github.credentials import credentials
 from app.github.provider import Failure
 from app.github.schemas import Discovered, Head
-from app.models import AuditLog, GitHubIdentity, Repository, RepositoryBranch
+from app.models import (
+    AuditLog,
+    GitHubIdentity,
+    Project,
+    Repository,
+    RepositoryBranch,
+    User,
+)
 
 
 def audit(db, actor, action, request_id, repo=None):
@@ -266,3 +274,23 @@ def operate(db, user, gh, rid, request_id, *, monitor=None, pagination=None):
                         b.observed_sha = head.sha
     db.commit()
     return (heads, more) if pagination else repo
+
+
+def active_connections():
+    """Require active local authority for monitored GitHub branches."""
+    return (
+        select(Repository, RepositoryBranch, User)
+        .join_from(Repository, RepositoryBranch)
+        .join_from(Repository, Project)
+        .join_from(Project, User)
+        .join_from(Repository, GitHubIdentity)
+        .where(
+            Repository.provider == "github",
+            Repository.status == State.CONNECTED,
+            Repository.connected_at.is_not(None),
+            Project.archived_at.is_(None),
+            User.status == Account.ACTIVE,
+            GitHubIdentity.user_id == User.id,
+            RepositoryBranch.monitoring.is_(True),
+        )
+    )
