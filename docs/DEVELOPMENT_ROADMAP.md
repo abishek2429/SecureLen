@@ -19,6 +19,8 @@ Implemented and verified locally with signed fixtures, PostgreSQL, Redis, Celery
 
 Phase 2 covers open-source security tools (07–08), phase 3 core intelligence (09–11), phase 4 evidence review and remediation (12–15), and phase 5 platform delivery (16–18). Prompt 07 completed the [controlled fixture checks](SCANNER_ARCHITECTURE.md). Prompt 08 is partial. [Signed report review](FULL_ASSESSMENT.md), history and conditional publication are implemented. Automatic scanner execution on connected repositories remains outstanding. The tests use synthetic evidence and mocked GitHub.
 
+Prompt 09 implements [on-demand import graphs](IMPORT_GRAPHS.md) with local backfill and query tests. It uses the available snapshot and signed baseline contracts from 05 and 08 independently of scanner execution. Prompt 10 is next for change detection and dependency impact.
+
 | Prompt | Prerequisites | Prefer to reuse | Acceptance evidence |
 |---|---|---|---|
 | 07 Open-source scanner integration and unified adapters | 06, 06A and approved artifacts, rules and isolation for real runs | CE, Gitleaks, OSV-Scanner, JSON and SARIF | Exercise approved tools on controlled local fixtures. Verify traceable, normalized and redacted results, coverage, deadlines and explicit unavailable or error states for each tool |

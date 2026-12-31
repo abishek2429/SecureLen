@@ -31,3 +31,9 @@ Authenticate original bytes with a dedicated high-entropy GitHub App secret and 
 ## Assessment evidence
 
 The [reviewer's public key](FULL_ASSESSMENT.md#configuration) is a deployment-wide trust anchor. Reviewers can attest to coverage across projects, so restrict signing authority, independently verify file execution and approved policy, and audit key and policy changes. Separate deployments are required for independent signing domains. Protect the private inbox and never accept signed reports from repository paths. Validate exact packet binding and recheck authorization and branch version at publication. Treat every report as untrusted even after authentication. Keep pre-redacted inputs private. No external assessment engine runs on the application host.
+
+## Static import analysis
+
+The [graph operation](IMPORT_GRAPHS.md) is restricted to trusted operators. The parser receives a bounded manifest and text on stdin, runs with an empty environment, isolated Python imports, neutral working directory, resource limits and suppressed stderr. It never imports repository packages, loads project configuration or opens a path supplied by an import. Output is restricted to file indices, lines and known codes. Private paths remain sensitive in the database and query output.
+
+Native parsers can fail on hostile input. Process limits do not isolate a compromised native extension from the worker account or network. Restrict use to controlled fixtures until a separate low-privilege execution boundary denies network, credentials, host process access and unrelated filesystem access and enforces quotas. Keep provider and database access in the supervisor. No deployment isolation is provisioned by this phase.

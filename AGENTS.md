@@ -57,3 +57,7 @@ Follow docs/SCANNER_ARCHITECTURE.md. Keep CLI fixture execution separate from ap
 ## Full assessment review
 
 Keep the reviewer private key outside SecureLen. Bind already redacted evidence to the exact attempt, connection, head, snapshot and policy. Hold a snapshot reader lease and recheck authority and branch version before atomic publication. Missing, partial, failed or stale reviews must preserve the prior baseline and cannot resolve absent findings. See docs/FULL_ASSESSMENT.md.
+
+## Import graphs
+
+Follow docs/IMPORT_GRAPHS.md. Treat imports as possible file dependencies and retain explicit gaps. Use the shared manifest and a leased snapshot, preserve historical graph versions and bump the extractor version on semantic changes. Never load submitted configuration, resolve via host packages or infer assessment coverage from a graph.

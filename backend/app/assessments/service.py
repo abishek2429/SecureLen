@@ -30,7 +30,7 @@ from app.models import (
 )
 from app.projects import MissingProject, owned
 from app.scanners.contracts import GITLEAKS, TOOLS, State
-from app.sync import engine, snapshots
+from app.sync import engine, manifest, snapshots
 from app.sync.storage import Limits, Storage, SyncError
 
 
@@ -231,23 +231,11 @@ def claim(db, cfg):
 
 def persist(db, scan, files, results):
     # The snapshot is shared across branches of one repository.
-    file_ids = {}
+    try:
+        file_ids = manifest.identify(db, scan.commit_id, files)
+    except SyncError:
+        raise Stale from None
     if files:
-        db.execute(
-            insert(SourceFile).on_conflict_do_nothing(
-                index_elements=["commit_id", "path"]
-            ),
-            [
-                {"commit_id": scan.commit_id, "path": path, "content_hash": digest}
-                for path, digest in files.items()
-            ],
-        )
-        for f in db.scalars(
-            select(SourceFile).where(SourceFile.commit_id == scan.commit_id)
-        ):
-            if files.get(f.path) != f.content_hash:
-                raise Stale
-            file_ids[f.path] = f.id
         db.execute(
             insert(ScanTarget),
             [
@@ -355,7 +343,7 @@ def review(db, scan, cfg):
     storage = Storage(Limits(), repo.id)
     db.commit()
     with snapshots.reader(storage, snapshot) as root:
-        files = evidence.inventory(root, storage.limits)
+        files = manifest.inventory(root, storage.limits)
         gaps = evidence.limitations(snapshot.inventory, files)
         limited = bool(gaps)
         reviewer = evidence.Review(bundle, files)

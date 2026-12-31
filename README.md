@@ -106,3 +106,7 @@ The [scanner lab](docs/SCANNER_ARCHITECTURE.md#reproduce-the-six-cli-checks) run
 ## Phase 8 evidence review
 
 [Full assessment setup](docs/FULL_ASSESSMENT.md) covers migration f6c82112c982, the reviewer public key, policy digest, private report inbox and securelen.baseline worker. Review is opt-in. The existing GitHub integration remains usable with these settings blank.
+
+## Phase 9 import graphs
+
+[Build and query commit-specific import graphs](docs/IMPORT_GRAPHS.md) for the synchronized head and existing trusted baseline. Use migration b73e0126ca42 and the restricted operator command. Graph generation is on demand.

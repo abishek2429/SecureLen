@@ -22,7 +22,6 @@ from app.scanners.contracts import (
     Result,
     State,
 )
-from app.sync.storage import entries
 
 MAX_BYTES = 8 * 1024**2
 
@@ -99,17 +98,6 @@ def read(cfg, scan):
     ):
         raise ValueError
     return bundle, hashlib.sha256(packet).hexdigest()
-
-
-def inventory(root, limits):
-    hashes = {}
-    for path, info in entries(root, limits.files * 65):
-        if stat.S_ISREG(info.st_mode):
-            with path.open("rb") as stream:
-                hashes[path.relative_to(root).as_posix()] = hashlib.file_digest(
-                    stream, "sha256"
-                ).hexdigest()
-    return hashes
 
 
 def scope(tool, files):

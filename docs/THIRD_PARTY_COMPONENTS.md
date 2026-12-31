@@ -38,7 +38,7 @@ Grimp had no latest GitHub release record. The Codex Security tag is for its Act
 
 ## Installed and declared direct dependencies
 
-Python versions from the synchronized environment and uv.lock, frontend versions from [package-lock.json](../frontend/package-lock.json). Licenses below are package metadata, pending artifact and bundled-notice review. Include transitive, native and optional platform packages in a release SBOM. The lockfiles are the full resolution inventories.
+See [Prompt 09](#prompt-09-import-graph-dependencies) for graph packages. Python versions from the synchronized environment and uv.lock, frontend versions from [package-lock.json](../frontend/package-lock.json). Licenses below are package metadata, pending artifact and bundled-notice review. Include transitive, native and optional platform packages in a release SBOM. The lockfiles are the full resolution inventories.
 
 | Package | Version | Declared license | Boundary |
 |---|---|---|---|
@@ -102,3 +102,16 @@ Linux amd64 only, checked 2026-12-30. Local file names below match the test harn
 | Docker base | [Debian bookworm-slim](https://hub.docker.com/_/debian), package-specific licenses in /usr/share/doc | `debian@sha256:8fc23199a66929a35c183c2592c022cd5a99f07fd512fc0e1b9cee4b7329fe2c` |
 
 The OSV release provenance bundle lists the same Linux digest. Its signature and builder identity were not independently verified. No signature or transitive dependency clearance is claimed for these artifacts. Keep images local. Before distribution review bundled library, base image and CA terms, preserve required copyright and license notices and satisfy source and relinking obligations. Refresh exact-release advisories, attestations and SBOM before operational adoption. Rules and [offline OSV data](https://github.com/google/osv-scanner/blob/v2.8.1/docs/offline-mode.md) used here are project-authored synthetic inputs. No registry rules or production feeds are approved.
+
+## Prompt 09 import graph dependencies
+
+Checked 2026-12-31 for CPython 3.12 on Linux x86-64. Exact versions and SHA-256 hashes are in [uv.lock](../backend/uv.lock). Downloaded wheel digests matched PyPI metadata. Reviewed the licenses inside the wheels. Preserve copyright, conditions and disclaimers when redistributing. No added runtime transitive packages.
+
+| Release | Role and terms | Verification |
+|---|---|---|
+| [NetworkX 3.7](https://pypi.org/project/networkx/3.7/) | DiGraph and ancestors, BSD-3-Clause | Verified wheel provenance offline with pypi-attestations against [networkx/networkx](https://github.com/networkx/networkx) |
+| [tree-sitter 0.27.0](https://pypi.org/project/tree-sitter/0.27.0/) | Python parser binding and runtime, MIT | Loaded both grammar wheels, no PyPI attestation available |
+| [tree-sitter-javascript 0.25.0](https://github.com/tree-sitter/tree-sitter-javascript/tree/v0.25.0) | JS and JSX grammar, MIT | ABI 15, no PyPI attestation available |
+| [tree-sitter-typescript 0.23.2](https://github.com/tree-sitter/tree-sitter-typescript/tree/v0.23.2) | TS and TSX grammars, MIT | ABI 14, no PyPI attestation available |
+
+PyPI vulnerability metadata and the four upstream GitHub repository advisory lists returned no entries on review. OSV queries returned HTTP 403. Recheck OSV, upstream changes and native artifact provenance before operational use. The backend maintainer should review quarterly and on advisories, repeat malformed-input and graph regressions on pin changes and retain the prior compatible lock. Other platforms have not been tested.

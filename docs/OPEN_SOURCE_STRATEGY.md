@@ -59,3 +59,7 @@ The [lab](SCANNER_ARCHITECTURE.md) reuses three pinned upstream CLIs and Pydanti
 ## Prompt 08 review
 
 Reuse the installed cryptography Ed25519 verifier, Pydantic report adapters, snapshot reader, SQLAlchemy transactions and existing Beat scheduler. The [signed evidence workflow](FULL_ASSESSMENT.md) adds a trusted external reviewer requirement. No additional package, signing service or application-host scanner is installed.
+
+## Prompt 09 import analysis
+
+Reuse Python ast, [pinned Tree-sitter bindings and two grammars](THIRD_PARTY_COMPONENTS.md#prompt-09-import-graph-dependencies), NetworkX and the existing manifest and relationship tables. Direct grammar bindings operate on bytes without loading submitted packages or configuration. The adapter only maps supported import syntax to candidate paths in a fixed manifest. Leave ambiguous or unsupported decisions explicit. Defer dependency-cruiser until package-resolution coverage justifies an additional Node runtime and filesystem policy on workers. Grimp still assumes importable package layouts. See [supported relationships](IMPORT_GRAPHS.md#coverage). Version changes create a separate graph and require backfill. The prior lock and extractor can still read their own graphs.

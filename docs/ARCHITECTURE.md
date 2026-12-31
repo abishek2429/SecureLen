@@ -16,8 +16,8 @@ These are logical responsibilities within a modular monolith. Reuse existing bac
 | github and sync | Verify grants, manage connections and translate authorized Git operations into immutable snapshots. |
 | github/webhooks and github/dispatch | Authenticate delivery, deduplicate and route exact revisions to authorized synchronization jobs. |
 | baseline | Baseline Analysis owns complete revision manifests, coverage and atomic publication. |
-| parsing | Code Parsing converts source into symbols, references and diagnostics via Python AST or Tree-sitter. |
-| graph | Dependency Graph resolves those references into versioned file and function edges using NetworkX. |
+| graph/extract and graph/analysis | Extract file imports and diagnostics using Python ast and Tree-sitter within resource limits. |
+| graph/service | Persist [versioned import graphs](IMPORT_GRAPHS.md) for synchronized and trusted revisions. Query reverse file dependencies with NetworkX. |
 | changes | Change Detection compares revisions and reports additions, edits, renames and removals. |
 | impact | Impact Analysis returns affected units, uncertainty and reasons for widening scope. |
 | orchestration | Incremental Scan Orchestrator selects full or targeted jobs, coordinates retries and records scope and timing. |
@@ -27,6 +27,8 @@ These are logical responsibilities within a modular monolith. Reuse existing bac
 | tests and benchmarks | Reproduce histories and evaluate actual coverage using the [comparison protocol](PROJECT_SCOPE.md#comparison-protocol). |
 | reporting | Reporting and Notification renders approved records and delivers updates to permitted recipients. |
 | api and frontend | API and Dashboard accept requests and display persisted state. Routes delegate decisions to application services. |
+
+Graph construction is currently a separate operator action. It reuses file identities from sync/manifest and cannot publish a trusted scan. Joint graph and assessment publication below is a future workflow.
 
 The protocols in app/ports.py separate tools and AI providers. The [scanner boundary](SCANNER_ARCHITECTURE.md) normalizes Semgrep, Gitleaks and OSV-Scanner reports and tracks coverage independently of persistence. The [Phase 3 API and worker](API_DESIGN.md) support project management and diagnostics. Only the fixture lab executes tools. The baseline worker verifies existing reports, stores observations and conditionally publishes scanner coverage. ZAP remains future work.
 
