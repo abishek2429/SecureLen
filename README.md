@@ -1,8 +1,8 @@
 # SecureLen
 
-SecureLen studies whether dependency-aware reassessment can reduce work while preserving security coverage. The [API](docs/API_DESIGN.md) supports accounts, projects, optional GitHub App connections and queued Git snapshots. The UI is a landing page. Signed GitHub pushes can trigger synchronization. SecureLen can review existing signed scanner reports and publish branch-specific baselines. Scanner execution is confined to controlled test fixtures.
+SecureLen studies whether dependency-aware reassessment can reduce work while preserving security coverage. The [API](docs/API_DESIGN.md) and React 19 dashboard support accounts, projects, optional GitHub App connections, queued Git snapshots, signed push reviews, approval-gated Red Team coordination, Blue Team vulnerability management, offline remediation playbooks, scoped fix retests, authorized dynamic lab report imports and tenant-isolated reports. Automated scanner execution on connected repositories and live dynamic lab execution remain deferred.
 
-Start with [current status and next prompt](docs/PROJECT_STATE.md). See the [implementation audit](docs/IMPLEMENTATION_AUDIT.md), [reuse decisions](docs/OPEN_SOURCE_STRATEGY.md), [component register](docs/THIRD_PARTY_COMPONENTS.md), [scanner design](docs/SCANNER_ARCHITECTURE.md) and [roadmap](docs/DEVELOPMENT_ROADMAP.md).
+Start with [current status](docs/PROJECT_STATE.md), the [user guide and demo script](docs/USER_GUIDE.md), [deployment runbook](docs/DEPLOYMENT.md), [academic report](docs/ACADEMIC_REPORT.md) and [evaluation & hardening](docs/EVALUATION_AND_HARDENING.md). See also the [implementation audit](docs/IMPLEMENTATION_AUDIT.md), [reuse decisions](docs/OPEN_SOURCE_STRATEGY.md), [component register](docs/THIRD_PARTY_COMPONENTS.md), [scanner design](docs/SCANNER_ARCHITECTURE.md) and [roadmap](docs/DEVELOPMENT_ROADMAP.md).
 
 ## Local setup
 
@@ -118,3 +118,13 @@ From backend run `uv run python -m app.impact "$BRANCH_ID"` on the restricted wo
 ## Phase 11 continuous evidence review
 
 [Push-triggered review](docs/CONTINUOUS_REVIEW.md) is disabled by default. It reuses the signed report inbox and baseline worker, checks unchanged file evidence against the trusted branch version and schedules periodic full refreshes. The reviewer supplies existing reports independently. No scanner runs on connected repositories.
+
+## Prompts 12–18 platform guides
+
+- [Red Team coordination](docs/RED_TEAM.md) — approval-gated static evidence review and import-graph candidate tracing (`securelen.red`).
+- [Blue Team vulnerability management](docs/BLUE_TEAM.md) — coverage-aware lifecycle, priorities, offline OSV advisory IDs, remediations and one-way DefectDojo JSON export.
+- [Remediation & fix verification](docs/REMEDIATION.md) — offline playbooks, opt-in grounded AI port and scoped offline retests.
+- [Controlled dynamic assessment](docs/DYNAMIC_ASSESSMENT.md) — authorized ZAP lab report import (live execution deferred).
+- [Evaluation & hardening](docs/EVALUATION_AND_HARDENING.md) — Prompt 17 audit fixes and `scripts/benchmark_comparison.py`.
+- [Deployment runbook](docs/DEPLOYMENT.md) — `compose.production.yaml`, Dockerfiles, backup, restore, rollback, SBOM (`scripts/generate_sbom.py`) and open production gates.
+- [User guide & demo script](docs/USER_GUIDE.md) and [academic technical report](docs/ACADEMIC_REPORT.md).

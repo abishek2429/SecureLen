@@ -1,0 +1,176 @@
+# Deployment template (NOT production-ready until checklist in docs/DEPLOYMENT.md is met).
+# - Pin all image tags by reviewed SHA-256 digest before release.
+# - Review Redis 7.4 RSALv2/SSPLv1 license obligations before redistribution.
+# - Provision restricted DB roles, TLS ingress, private SYNC_ROOT volume and secrets externally.
+
+x-backend-env: &backend-env
+  ENVIRONMENT: production
+  POSTGRES_HOST: postgres
+  POSTGRES_PORT: "5432"
+  POSTGRES_DB: securelen
+  POSTGRES_USER: ${POSTGRES_USER:-postgres}
+  POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD}
+  REDIS_HOST: redis
+  REDIS_PORT: "6379"
+  REDIS_PASSWORD: ${REDIS_PASSWORD:?Set REDIS_PASSWORD}
+  ALLOWED_HOSTS: ${ALLOWED_HOSTS:?Set ALLOWED_HOSTS JSON array}
+  ORIGINS: ${ORIGINS:?Set ORIGINS JSON array}
+  LOG_LEVEL: ${LOG_LEVEL:-INFO}
+  GITHUB_ENABLED: ${GITHUB_ENABLED:-false}
+  ASSESSMENT_CONTINUOUS: ${ASSESSMENT_CONTINUOUS:-false}
+  RED_TEAM_ENABLED: ${RED_TEAM_ENABLED:-false}
+  AI_REMEDIATION_ENABLED: ${AI_REMEDIATION_ENABLED:-false}
+  DYNAMIC_IMPORT_ENABLED: ${DYNAMIC_IMPORT_ENABLED:-false}
+
+services:
+  postgres:
+    image: postgres:17-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: securelen
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD}
+    volumes: ["pgdata:/var/lib/postgresql/data"]
+    networks: [internal]
+    healthcheck:
+      test: ["CMD", "pg_isready", "-U", "postgres", "-d", "securelen"]
+      interval: 5s
+      timeout: 3s
+      retries: 15
+
+  redis:
+    image: redis:7-alpine
+    restart: unless-stopped
+    environment:
+      REDIS_PASSWORD: ${REDIS_PASSWORD:?Set REDIS_PASSWORD}
+    command: ["sh", "-ec", 'exec redis-server --requirepass "$$REDIS_PASSWORD"']
+    user: redis
+    networks: [internal]
+    healthcheck:
+      test: ["CMD-SHELL", 'REDISCLI_AUTH="$$REDIS_PASSWORD" redis-cli ping | grep -qx PONG']
+      interval: 5s
+      timeout: 3s
+      retries: 15
+
+  api:
+    build:
+      context: ./backend
+    restart: unless-stopped
+    read_only: true
+    tmpfs: ["/tmp"]
+    security_opt: ["no-new-privileges:true"]
+    environment: *backend-env
+    depends_on:
+      postgres: { condition: service_healthy }
+      redis: { condition: service_healthy }
+    networks: [internal, edge]
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/health', timeout=2)"]
+      interval: 10s
+      timeout: 3s
+      retries: 6
+
+  worker-internal:
+    build:
+      context: ./backend
+    restart: unless-stopped
+    read_only: true
+    tmpfs: ["/tmp"]
+    security_opt: ["no-new-privileges:true"]
+    command: ["celery", "-A", "app.worker:worker", "worker", "--loglevel=INFO", "--concurrency=2", "-Q", "securelen.internal"]
+    environment: *backend-env
+    depends_on:
+      postgres: { condition: service_healthy }
+      redis: { condition: service_healthy }
+    networks: [internal]
+
+  worker-repositories:
+    build:
+      context: ./backend
+    restart: unless-stopped
+    read_only: true
+    tmpfs: ["/tmp"]
+    security_opt: ["no-new-privileges:true"]
+    command: ["celery", "-A", "app.worker:worker", "worker", "--loglevel=INFO", "--concurrency=1", "-Q", "securelen.repositories"]
+    environment:
+      <<: *backend-env
+      SYNC_ROOT: /var/lib/securelen/sync
+    volumes: ["syncdata:/var/lib/securelen/sync"]
+    depends_on:
+      postgres: { condition: service_healthy }
+      redis: { condition: service_healthy }
+    networks: [internal]
+
+  worker-baseline:
+    build:
+      context: ./backend
+    restart: unless-stopped
+    read_only: true
+    tmpfs: ["/tmp"]
+    security_opt: ["no-new-privileges:true"]
+    command: ["celery", "-A", "app.worker:worker", "worker", "--loglevel=INFO", "--concurrency=1", "-Q", "securelen.baseline"]
+    environment: *backend-env
+    depends_on:
+      postgres: { condition: service_healthy }
+      redis: { condition: service_healthy }
+    networks: [internal]
+
+  worker-red:
+    build:
+      context: ./backend
+    restart: unless-stopped
+    read_only: true
+    tmpfs: ["/tmp"]
+    security_opt: ["no-new-privileges:true"]
+    command: ["celery", "-A", "app.worker:worker", "worker", "--loglevel=INFO", "--concurrency=1", "-Q", "securelen.red"]
+    environment: *backend-env
+    depends_on:
+      postgres: { condition: service_healthy }
+      redis: { condition: service_healthy }
+    networks: [internal]
+
+  worker-blue:
+    build:
+      context: ./backend
+    restart: unless-stopped
+    read_only: true
+    tmpfs: ["/tmp"]
+    security_opt: ["no-new-privileges:true"]
+    command: ["celery", "-A", "app.worker:worker", "worker", "--loglevel=INFO", "--concurrency=1", "-Q", "securelen.blue"]
+    environment: *backend-env
+    depends_on:
+      postgres: { condition: service_healthy }
+      redis: { condition: service_healthy }
+    networks: [internal]
+
+  beat:
+    build:
+      context: ./backend
+    restart: unless-stopped
+    read_only: true
+    tmpfs: ["/tmp"]
+    security_opt: ["no-new-privileges:true"]
+    command: ["celery", "-A", "app.worker:worker", "beat", "--loglevel=INFO", "--schedule=/tmp/celerybeat-schedule"]
+    environment: *backend-env
+    depends_on:
+      postgres: { condition: service_healthy }
+      redis: { condition: service_healthy }
+    networks: [internal]
+
+  frontend:
+    build:
+      context: ./frontend
+    restart: unless-stopped
+    security_opt: ["no-new-privileges:true"]
+    ports: ["127.0.0.1:8080:8080"]
+    depends_on:
+      api: { condition: service_healthy }
+    networks: [edge]
+
+networks:
+  internal:
+    internal: true
+  edge:
+
+volumes:
+  pgdata:
+  syncdata:
