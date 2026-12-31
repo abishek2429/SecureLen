@@ -141,6 +141,8 @@ def endpoint(row):
 async def test_atomic_review_and_access(client, queued, caplog):
     url, row, key, inbox = queued
     assert not baseline(row)
+    evidence = endpoint(row) + "/evidence"
+    assert (await client.get(evidence)).json()["state"] == "PENDING"
     replies = await asyncio.gather(
         *(client.post(url + "/scans", json={}) for _ in range(2))
     )
@@ -156,6 +158,15 @@ async def test_atomic_review_and_access(client, queued, caplog):
     assert result["coverage"] == "COMPLETE", result
     assert result["status"] == "COMPLETED"
     assert "owner" not in result["coverage_details"]
+    assert "receipt" not in result["coverage_details"]
+    receipt = (await client.get(evidence)).json()
+    assert receipt["state"] == "CURRENT", receipt
+    assert (
+        receipt["packet_digest"]
+        == hashlib.sha256((inbox / (row["id"] + ".signed")).read_bytes()).hexdigest()
+    )
+    assert len(receipt["receipt_digest"]) == 64
+    assert CANARY not in str(receipt) and "synthetic-review" not in str(receipt)
     assert len(result["coverage_details"]["tools"]) == 3
     assert baseline(row) == UUID(row["id"])
     assert (await client.get(url + "/sync/status")).json()["branches"][0][
@@ -178,7 +189,7 @@ async def test_atomic_review_and_access(client, queued, caplog):
         assert db.get(Vulnerability, occ.vulnerability_id).confidence is None
     assert CANARY not in str(result) + str(findings) + caplog.text
     await account(client)
-    for path in [endpoint(row), endpoint(row) + "/findings", url + "/scans"]:
+    for path in [endpoint(row), evidence, endpoint(row) + "/findings", url + "/scans"]:
         assert (await client.get(path)).status_code == 404
     assert (await client.post(url + "/scans", json={})).status_code == 404
 
@@ -235,6 +246,9 @@ async def test_failure_fences(client, queued, case, fake, monkeypatch):
     final = (await client.get(endpoint(row))).json()
     assert not baseline(row)
     assert final["coverage"] != "COMPLETE"
+    assert (await client.get(endpoint(row) + "/evidence")).json()[
+        "state"
+    ] == "INCOMPLETE"
     if case == "partial":
         assert final["status"] == "COMPLETED" and final["coverage"] == "PARTIAL", final
     elif case in ("late", "revoked", "head"):
@@ -341,3 +355,141 @@ async def test_disabled_and_expired(client, queued, monkeypatch):
     with create_worker() as worker:
         assert "full-reviews" not in worker.conf.beat_schedule
     assert baseline(row) is None
+
+
+async def test_receipt_required_on_all_resolution_paths(client, queued, monkeypatch):
+    url, first, key, inbox = queued
+    submit(first, key, inbox, packet(first))
+    service.poll()
+    finding = (await client.get(endpoint(first) + "/findings")).json()[0]
+    vid = finding["vulnerability_id"]
+    blue = f"/api/v1/blue-team/findings/{vid}"
+    verify = f"/api/v1/remediation/findings/{vid}/verify"
+    remediation = (
+        await client.post(
+            blue + "/remediations", json={"description": "Review synthetic marker."}
+        )
+    ).json()
+    rem_url = f"/api/v1/blue-team/remediations/{remediation['id']}/verify"
+
+    present = (
+        await client.post(
+            verify,
+            json={
+                "verification_scan_id": first["id"],
+                "note": "Current finding.",
+                "remediation_id": remediation["id"],
+            },
+        )
+    ).json()
+    assert present["result"] == "STILL_PRESENT", present
+    assert present["remediation_verification"] == "FAILED"
+
+    async def clean_review(detector):
+        row = (await client.post(url + "/scans", json={})).json()
+        data = packet(row)
+        report = data["reports"]["semgrep"]
+        report["detectors"] = [detector]
+        report["body"] = json.dumps({**json.loads(report["body"]), "results": []})
+        submit(row, key, inbox, data)
+        service.poll()
+        assert baseline(row) == UUID(row["id"])
+        return row
+
+    async def blocked(row, reason):
+        check = {"verification_scan_id": row["id"], "note": "Check synthetic evidence."}
+        assert (
+            await client.post(
+                blue + "/status",
+                json={
+                    "verification_scan_id": row["id"],
+                    "status": "RESOLVED",
+                    "rationale": check["note"],
+                },
+            )
+        ).status_code == 409
+        assert (await client.post(rem_url, json=check)).status_code == 409
+        result = (
+            await client.post(
+                verify,
+                json={
+                    **check,
+                    "remediation_id": remediation["id"],
+                    "resolve_if_verified": True,
+                },
+            )
+        ).json()
+        assert result["result"] == "INCONCLUSIVE", result
+        assert reason in result["limitations"]
+        assert result["finding_status"] == "OPEN"
+        assert result["remediation_verification"] == "FAILED"
+
+    other = await clean_review("different-review")
+    await blocked(other, "detector_not_covered")
+    with session() as db, db.begin():
+        for target in db.scalars(
+            select(ScanTarget).where(ScanTarget.scan_id == UUID(other["id"]))
+        ):
+            db.delete(target)
+    await blocked(other, "target_file_not_in_scan_targets")
+    row = await clean_review("synthetic-review")
+    with session() as db, db.begin():
+        db.get(RepositoryBranch, UUID(row["branch_id"]), with_for_update=True)
+        await blocked(row, "evidence_historical")
+    evidence = endpoint(row) + "/evidence"
+    for setting in ("ASSESSMENT_POLICY_DIGEST", "ASSESSMENT_PUBLIC_KEY"):
+        with monkeypatch.context() as scoped:
+            scoped.setenv(setting, "b" * 64)
+            assert (await client.get(evidence)).json()["state"] == "HISTORICAL"
+            await blocked(row, "evidence_historical")
+    with session() as db, db.begin():
+        branch = db.get(RepositoryBranch, UUID(row["branch_id"]))
+        branch.observed_sha = "a" * 40
+    await blocked(row, "evidence_historical")
+    sid = UUID(row["id"])
+    with session() as db, db.begin():
+        db.get(RepositoryBranch, UUID(row["branch_id"])).observed_sha = row[
+            "coverage_details"
+        ]["sha"]
+        scan = db.get(Scan, sid)
+        saved = scan.coverage_details
+        scan.coverage_details = {**saved, "packet_digest": "0" * 64}
+    assert (await client.get(evidence)).json()["state"] == "MISMATCH"
+    await blocked(row, "evidence_mismatch")
+    with session() as db, db.begin():
+        db.get(Scan, sid).coverage_details = {
+            k: v for k, v in saved.items() if k != "receipt"
+        }
+    assert (await client.get(evidence)).json()["state"] == "UNAVAILABLE"
+    await blocked(row, "evidence_unavailable")
+    with session() as db, db.begin():
+        db.get(Scan, sid).coverage_details = saved
+    assert (await client.get(evidence)).json()["state"] == "CURRENT"
+    result = (
+        await client.post(
+            verify,
+            json={
+                "verification_scan_id": row["id"],
+                "resolve_if_verified": True,
+                "note": "Confirmed fresh review.",
+                "remediation_id": remediation["id"],
+            },
+        )
+    ).json()
+    assert result["result"] == "VERIFIED_FIXED", result
+    assert result["finding_status"] == "RESOLVED"
+    assert result["remediation_verification"] == "VERIFIED"
+    assert baseline(row) == sid
+    replay = (
+        await client.post(
+            verify, json={"verification_scan_id": first["id"], "note": "Old finding."}
+        )
+    ).json()
+    assert replay["result"] == "INCONCLUSIVE"
+    assert replay["finding_status"] == "RESOLVED"
+    with session() as db, db.begin():
+        occ = db.get(VulnerabilityOccurrence, UUID(finding["id"]))
+        occ.end_line = 2
+    assert (await client.get(endpoint(first) + "/evidence")).json()[
+        "state"
+    ] == "MISMATCH"

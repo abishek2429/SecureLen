@@ -1,8 +1,8 @@
 # SecureLen project state
 
-- **Current** — Prompt 20 is partial. [Read-only verification](GITHUB_INTEGRATION.md#verify-a-designated-test-installation) is available. The workspace has no configured SecureLen GitHub App, designated test installation or approved HTTPS webhook URL.
-- **Last completed** — Prompt 19 integrated dashboard connection, local proxy and the deployment health probe.
-- **Next** — Finish Prompt 20 on an authorized test deployment. Record actual OAuth and installation callbacks, verified push synchronization and redelivery before advancing.
+- **Deferred** — Prompt 20 live verification is on hold at user request. [Read-only verification](GITHUB_INTEGRATION.md#verify-a-designated-test-installation) is available. The workspace has no configured SecureLen GitHub App, designated test installation or approved HTTPS webhook URL.
+- **Last completed locally** — Prompt 21 adds [evidence receipts](FULL_ASSESSMENT.md#evidence-receipts) for authorized signed assessments and consistent checks for incremental reuse and fix verification.
+- **Next** — Prompt 22, browser-based end-to-end tests of the dashboard journey with disposable services and controlled fixtures. Keep live provider verification separate.
 - **Outstanding** — Production readiness gates remain open: pin container base images by digest, review Redis 7.4 RSALv2/SSPLv1 licensing, provision restricted DB roles/TLS ingress/isolated sandbox volume, verify live GitHub App + webhook delivery, automate live scanner execution (Prompts 08/11), add multi-user RBAC (Prompt 12), configure an approved AI provider if desired (Prompt 14), and provision an isolated lab before enabling dynamic execution (Prompt 15).
 
 ## Working foundation
@@ -26,6 +26,9 @@
 
 - 19 uses the existing owner-scoped installations, discovery, connect and status endpoints. Connection selects the monitored branch for synchronization and review. Graph requests use its branch ID. No new dependency, API route or database migration.
 
+- 20 adds the read-only GitHub verification CLI. Live delivery remains deferred.
+- 21 publishes private receipts alongside complete baselines and exposes owner-only summaries. Missing or inconsistent prior receipts require full review for carry. Closure requires current, fresh coverage. Earlier history is preserved. No migration or dependency change.
+
 ## Decisions and blockers
 
 Retain the modular backend and workers. Synchronization cannot certify coverage. Preserve branch-specific trusted state and unassessed findings. See [branch semantics](ARCHITECTURE.md#branch-state-contract) and [MVP priorities](PROJECT_SCOPE.md#delivery-priorities).
@@ -34,11 +37,19 @@ Live private GitHub and webhook verification requires an authorized App, test re
 
 ## Latest local checks
 
+2026-12-31 for Prompt 21.
+
+- From backend, `SECURELEN_TEST_POSTGRES=1 SECURELEN_TEST_SCANNER_ARTIFACTS=/tmp/sl07 uv run pytest -q --tb=short` passed all 203 tests in one serial run, including the six pinned CLI fixtures. Substitute your verified artifact directory. Earlier overlapping runs exhausted temporary Docker disk space. Run one suite at a time in this workspace.
+- Ephemeral signatures, synthetic Git histories, mocked GitHub, disposable PostgreSQL and Redis, and Celery exercised full and incremental publication, legacy fallback, stale and altered evidence, cross-owner isolation and retest decisions. Live App delivery and external reviewer execution remain unverified.
+- `uv lock --check`, Ruff lint and format checks, 8 frontend tests, Biome lint, production frontend build and discovery of 23 project skills passed.
+
+## Previous GitHub verification checks
+
 2026-12-31 for Prompt 20.
 
 - From backend, `uv run python -m app.github.verify local` exited 1 because the GitHub App is unconfigured. No authenticated App request, live callback or live delivery was attempted.
 - `SECURELEN_TEST_POSTGRES=1 uv run pytest -q tests/test_github_verify.py tests/test_github.py tests/test_webhooks.py tests/test_sync.py tests/test_continuous.py tests/test_security.py` passed 47 tests. The targeted suite used mocked GitHub, signed synthetic pushes, local Git, disposable PostgreSQL and Redis, and Celery. The verifier matched the exact snapshot, rejected wrong identifiers and a disconnected grant, and confirmed a synthetic redelivery kept the same job.
-- `uv lock --check`, Ruff lint and formatting, eight frontend tests, frontend lint, production frontend build and discovery of all 23 project skills passed. The full backend regression result below is from Prompt 19.
+- `uv lock --check`, Ruff lint and formatting, eight frontend tests, frontend lint, production frontend build and discovery of all 23 project skills passed. Prompt 20 used the focused backend suite.
 
 ## Previous dashboard checks
 

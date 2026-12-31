@@ -9,7 +9,7 @@ from fastapi import HTTPException
 from sqlalchemy import or_, select
 from sqlalchemy.dialects.postgresql import insert
 
-from app.assessments import continuous, evidence
+from app.assessments import continuous, evidence, receipts
 from app.assessments.continuous import Stale
 from app.config import Settings
 from app.database import session
@@ -86,7 +86,7 @@ def schedule(db, repo, branch, snapshot, trigger):
             "baseline_scan": str(branch.baseline_scan_id)
             if branch.baseline_scan_id
             else None,
-            "signer": continuous.signer(cfg),
+            "signer": evidence.signer(cfg),
             "snapshot": snapshot.digest,
             "version": branch.version,
             "policy": cfg.assessment_policy_digest,
@@ -385,7 +385,7 @@ def persist(db, scan, files, results):
     db.add_all(occurrences)
 
 
-def publish(db, scan, files, results, limited):
+def publish(db, scan, files, results, limited, reports):
     repo, branch, _ = context(db, scan, True)
     db.refresh(scan, with_for_update=True)
     if scan.status != ScanStatus.RUNNING:
@@ -400,6 +400,11 @@ def publish(db, scan, files, results, limited):
         and tuple(r.tool for r in results) == TOOLS
         and all(r.state == State.COMPLETED and r.job_ref == scan.id for r in results)
     )
+    if complete:
+        scan.coverage_details = {
+            **scan.coverage_details,
+            "receipt": receipts.issue(scan, files, reports, results),
+        }
     scan.coverage = Coverage.COMPLETE if complete else Coverage.PARTIAL
     failed = any(
         r.state in (State.UNAVAILABLE, State.FAILED, State.TIMED_OUT) for r in results
@@ -418,9 +423,7 @@ def publish(db, scan, files, results, limited):
 
 def review(db, scan, cfg):
     bundle, packet_digest = evidence.read(cfg, scan)
-    if scan.coverage_details.get("signer", continuous.signer(cfg)) != continuous.signer(
-        cfg
-    ):
+    if scan.coverage_details.get("signer") != evidence.signer(cfg):
         raise Stale
     repo, branch, user = context(db, scan)
     snapshot = db.scalars(
@@ -470,7 +473,7 @@ def review(db, scan, cfg):
         _, _, head = engine.grant(db, user, repo, branch)
         if head != bundle.commit:
             raise Stale
-        publish(db, scan, files, results, limited)
+        publish(db, scan, files, results, limited, bundle.reports)
         db.commit()
 
 

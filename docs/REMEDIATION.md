@@ -25,11 +25,11 @@ When disabled or unconfigured, `/suggest` fails closed with HTTP `503` while off
    - Persists a `PENDING` remediation record with `source: "AI_ASSISTED"`, `auto_applied: false` and an explicit disclaimer. Never patches code or resolves findings.
    - Logs sanitized audit events (`intelligence.suggestion_created`, `intelligence.suggestion_rejected`, `intelligence.suggestion_unavailable`) without raw snippets or provider text.
 3. **Scoped offline fix retest (`POST /api/v1/remediation/findings/{vulnerability_id}/verify`)**:
-   - Checks six explicit conditions against `verification_scan_id`: `scan_belongs_to_branch`, `scan_chronology`, `scan_completed_and_complete`, `tool_covered`, `file_in_scope` (checking `ScanTarget` rows when present, otherwise `SourceFile` manifest fallback) and `finding_absent`.
+   - Checks six explicit conditions against `verification_scan_id`: `scan_belongs_to_branch`, `scan_chronology`, `scan_completed_and_complete`, `tool_covered`, `file_in_scope` (requiring [a current receipt, detector and fresh targets](FULL_ASSESSMENT.md#using-evidence-for-a-retest)) and `finding_absent`.
    - Returns `VERIFIED_FIXED` only when all six pass (sets linked remediation `VERIFIED`; resolves finding only if `resolve_if_verified: true` is explicitly sent).
-   - Returns `STILL_PRESENT` when reobserved on the same branch (marks remediation `FAILED`, updates `last_scan_id` chronologically, reopens `RESOLVED → REOPENED`).
+   - Returns `STILL_PRESENT` when the same evidence checks pass and the finding is reobserved (marks remediation `FAILED`, updates `last_scan_id` chronologically, reopens `RESOLVED → REOPENED`).
    - Returns `INCONCLUSIVE` for partial, failed, limited, older, wrong-branch or out-of-scope scans without altering finding or remediation state.
-   - Writes `verification.retest_recorded` to `AuditLog` with `ai_used: false`.
+   - Writes `verification.retest_recorded` with check flags and fixed limitation codes. Free-text retest notes are excluded. A foreign verification scan yields `scan_not_found` with no commit SHA.
 
 ## Limitations
 

@@ -55,6 +55,10 @@ class Bundle(Record):
     carried_hashes: dict[str, str] = Field(default_factory=dict, max_length=20000)
 
 
+def signer(cfg):
+    return hashlib.sha256(cfg.assessment_public_key.encode()).hexdigest()
+
+
 def configured(cfg):
     return all(
         re.fullmatch("[0-9a-f]{64}", field)

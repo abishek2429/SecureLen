@@ -39,7 +39,7 @@ Users own named projects. Each repository belongs to one project and has a uniqu
 
 Source files store paths, language and hashes per commit. Code symbols attach qualified spans to those files. Each directed code relationship has two file endpoints, optionally refined by symbols from the corresponding files. Composite keys enforce a single snapshot. Code changes retain both revision IDs and old/new paths even for deleted files. Rename records link historical paths without assuming that identical hashes imply identity. Optional JSONB ranges describe old and new diff hunks.
 
-Scan targets record a file and optionally a symbol in the target revision with one row per selection reason. Deletions remain in the diff and affected surviving targets belong to the new snapshot. Scans retain mode, trigger, timing, failure and coverage. Duration derives from timestamps. JSONB coverage can hold tool versions, exclusions and per-tool counts.
+Scan targets record a file and optionally a symbol in the target revision with one row per selection reason. Deletions remain in the diff and affected surviving targets belong to the new snapshot. Scans retain mode, trigger, timing, failure and coverage. Duration derives from timestamps. JSONB coverage holds tool versions, exclusions and per-tool counts. Complete signed reviews also store a private [receipt](FULL_ASSESSMENT.md#evidence-receipts) in `coverage_details`. Older rows remain unchanged. No receipt is inferred from legacy counts.
 
 ## Baselines and incremental persistence
 

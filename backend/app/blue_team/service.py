@@ -6,6 +6,7 @@ from uuid import UUID
 from fastapi import HTTPException
 from sqlalchemy import func, select
 
+from app.assessments import receipts
 from app.blue_team import contracts as c
 from app.database import session
 from app.enums import Coverage, Lifecycle, ScanStatus, Severity, Verification
@@ -65,7 +66,11 @@ def _verify_complete_scan(db, vuln: Vulnerability, scan_id: UUID) -> Scan:
     if not _scan_covers_tool(scan, vuln.detection_source):
         raise HTTPException(409)
     last_scan = db.get(Scan, vuln.last_scan_id)
-    if last_scan is not None and scan.created_at < last_scan.created_at:
+    if (
+        last_scan is None
+        or scan.created_at < last_scan.created_at
+        or receipts.limitations(db, vuln, scan)
+    ):
         raise HTTPException(409)
     return scan
 

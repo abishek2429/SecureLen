@@ -6,7 +6,7 @@ from unittest.mock import MagicMock, patch
 from uuid import uuid4
 
 import pytest
-from helpers import account
+from helpers import account, seed_current_receipt
 from sqlalchemy import select
 from test_github import integration
 
@@ -141,9 +141,9 @@ async def test_end_to_end_journey_and_hardening_guards(client, monkeypatch):
                 },
             },
         )
+        s2_clean.coverage_details["carried"] = ["api.py"]
         db.add_all([s1, s2_clean])
         db.flush()
-        branch.baseline_scan_id = s2_clean.id
 
         f_api_1 = SourceFile(
             commit_id=c1.id, path="api.py", language="python", content_hash="6" * 64
@@ -160,7 +160,13 @@ async def test_end_to_end_journey_and_hardening_guards(client, monkeypatch):
         f_db_2 = SourceFile(
             commit_id=c2.id, path="db.py", language="python", content_hash="9" * 64
         )
-        db.add_all([f_api_1, f_db_1, f_req_1, f_db_2])
+        f_api_2 = SourceFile(
+            commit_id=c2.id,
+            path="api.py",
+            language="python",
+            content_hash=f_api_1.content_hash,
+        )
+        db.add_all([f_api_1, f_db_1, f_req_1, f_db_2, f_api_2])
         db.flush()
         snap = RepositorySnapshot(
             repository_id=repo.id,
@@ -197,6 +203,9 @@ async def test_end_to_end_journey_and_hardening_guards(client, monkeypatch):
                 file_id=f_db_2.id,
                 reason="DIRECT",
             )
+        )
+        seed_current_receipt(
+            monkeypatch, db, repo, branch, s2_clean, c2, [f_db_2, f_api_2]
         )
         v_sqli = Vulnerability(
             repository_id=repo.id,

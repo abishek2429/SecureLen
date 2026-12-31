@@ -56,7 +56,7 @@ Follow docs/SCANNER_ARCHITECTURE.md. Keep CLI fixture execution separate from ap
 
 ## Full assessment review
 
-Keep the reviewer private key outside SecureLen. Bind already redacted evidence to the exact attempt, connection, head, snapshot and policy. Hold a snapshot reader lease and recheck authority and branch version before atomic publication. Missing, partial, failed or stale reviews must preserve the prior baseline and cannot resolve absent findings. See docs/FULL_ASSESSMENT.md.
+Keep the reviewer private key outside SecureLen. Bind already redacted evidence to the exact attempt, connection, head, snapshot and policy. Hold a snapshot reader lease and recheck authority and branch version before atomic publication. Missing, partial, failed or stale reviews must preserve the prior baseline and cannot resolve absent findings. Use the shared receipt checks for fix verification and incremental reuse. Require fresh detector and path coverage to close findings. Keep receipts private except for the owner summary. See docs/FULL_ASSESSMENT.md.
 
 ## Import graphs
 

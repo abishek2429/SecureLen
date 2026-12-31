@@ -93,6 +93,10 @@ async def test_two_pushes_preserve_history(active, client, push, remote, fake):
         assert reports.baseline(initial) == UUID(row["id"])
         detail = result["coverage_details"]
         assert detail["ancestry"] == "LINEAR" and detail["changes"] == 1
+        assert "receipt" not in detail
+        assert (await client.get(reports.endpoint(row) + "/evidence")).json()[
+            "state"
+        ] == "CURRENT"
         assert detail["tools"]["semgrep"]["confirmed"] == 4
         assert detail["tools"]["semgrep"]["carried"] == 16
         assert detail["tools"]["gitleaks"]["confirmed"] == 21
@@ -130,6 +134,7 @@ async def test_two_pushes_preserve_history(active, client, push, remote, fake):
 @pytest.mark.parametrize(
     "case",
     [
+        "missing_receipt",
         "missing_graph",
         "hash",
         "selection",
@@ -145,6 +150,12 @@ async def test_carry_fences(active, client, push, remote, fake, case):
     if case != "missing_graph":
         graphs.prepare(UUID(row["branch_id"]))
     data = packet(row, initial)
+    if case == "missing_receipt":
+        with session() as db, db.begin():
+            old = db.get(Scan, UUID(initial["id"]))
+            old.coverage_details = {
+                k: v for k, v in old.coverage_details.items() if k != "receipt"
+            }
     if case == "hash":
         data["carried_hashes"]["other0.py"] = "0" * 64
     if case == "selection":

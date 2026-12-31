@@ -105,7 +105,7 @@ The [scanner lab](docs/SCANNER_ARCHITECTURE.md#reproduce-the-six-cli-checks) run
 
 ## Phase 8 evidence review
 
-[Full assessment setup](docs/FULL_ASSESSMENT.md) covers migration f6c82112c982, the reviewer public key, policy digest, private report inbox and securelen.baseline worker. Review is opt-in. The existing GitHub integration remains usable with these settings blank.
+[Full assessment setup](docs/FULL_ASSESSMENT.md) covers migration f6c82112c982, the reviewer public key, policy digest, private report inbox and securelen.baseline worker. Review is opt-in. Owners can [check evidence receipts](docs/FULL_ASSESSMENT.md#evidence-receipts) before a fix retest. The existing GitHub integration remains usable with these settings blank.
 
 ## Phase 9 import graphs
 

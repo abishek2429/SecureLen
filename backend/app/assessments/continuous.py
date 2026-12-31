@@ -7,7 +7,7 @@ from uuid import UUID
 
 from sqlalchemy import select
 
-from app.assessments import evidence
+from app.assessments import evidence, receipts
 from app.enums import ScanType
 from app.impact import service as impact
 from app.models import Scan, SourceFile
@@ -22,10 +22,6 @@ class FullRequired(Exception):
     def __init__(self, reasons):
         self.reasons = sorted(reasons)
         super().__init__("full_review_required")
-
-
-def signer(cfg):
-    return hashlib.sha256(cfg.assessment_public_key.encode()).hexdigest()
 
 
 def detectors(bundle):
@@ -59,9 +55,12 @@ def validate(db, scan, bundle, cfg, files):
         if (
             baseline.branch_id != scan.branch_id
             or not baseline.eligible_id
-            or prior.get("signer") != signer(cfg)
+            or prior.get("signer") != evidence.signer(cfg)
             or prior.get("detectors") != detectors(bundle)
             or not prior.get("packet_digest")
+            or any(
+                prior.get(k) != meta[k] for k in ("owner", "installation", "connection")
+            )
         ):
             reasons.add("incompatible_evidence")
         full = baseline
@@ -87,6 +86,8 @@ def validate(db, scan, bundle, cfg, files):
                 )
             ).all()
         )
+        if not receipts.consistent(db, baseline, old):
+            raise FullRequired({"incompatible_evidence"})
         if any(
             old.get(p) != digest or files[p] != digest for p, digest in carried.items()
         ):

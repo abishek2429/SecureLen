@@ -15,7 +15,7 @@ Allowed transitions:
 - `CONFIRMED` → `UNDER_REVIEW`, `FALSE_POSITIVE`, `RESOLVED`
 - `RESOLVED` / `FALSE_POSITIVE` → `REOPENED`
 
-Transitioning to `RESOLVED` requires a `verification_scan_id` on the same branch that is `COMPLETED`, has `COMPLETE` coverage, is not `limited`, shows `state="completed"` for the finding's `detection_source`, is not older than `last_scan_id`, and contains zero occurrences of the finding. Partial, failed, limited, older or still-observing scans fail closed with HTTP `409`.
+Transitioning to `RESOLVED` requires a `verification_scan_id` on the same branch that is `COMPLETED`, has `COMPLETE` coverage, is not `limited`, shows `state="completed"` for the finding's `detection_source`, is not older than `last_scan_id`, and contains zero occurrences of the finding. Both resolution and remediation verification require [current evidence and fresh coverage](FULL_ASSESSMENT.md#using-evidence-for-a-retest). Ineligible evidence returns HTTP `409` and leaves the decision unchanged.
 
 [`reconcile_branch_scan`](../backend/app/blue_team/service.py) updates `last_scan_id` chronologically only for findings observed in that scan, reopens `RESOLVED` findings when reobserved (`RESOLVED → REOPENED`), and preserves all absent findings untouched (including on partial or failed reports).
 

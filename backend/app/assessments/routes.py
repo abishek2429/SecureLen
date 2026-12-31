@@ -7,7 +7,7 @@ from fastapi import APIRouter, HTTPException
 from pydantic import BaseModel
 
 from app.api import DB, Actor
-from app.assessments import service
+from app.assessments import receipts, service
 from app.enums import Coverage, ScanStatus, ScanType, Severity, Validation
 from app.github.schemas import BranchName
 from app.infrastructure import allowed
@@ -110,3 +110,9 @@ def observations(
 ):
     """List this attempt's observations, including those from incomplete reviews."""
     return service.findings(db, user, scan_id, limit, offset)
+
+
+@router.get("/scans/{scan_id}/evidence")
+def evidence_summary(scan_id: UUID, user: Actor, db: DB) -> receipts.EvidenceSummary:
+    """Inspect the completed review receipt and its current branch and policy binding."""
+    return receipts.inspect(db, service.detail(db, user, scan_id))

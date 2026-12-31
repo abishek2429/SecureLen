@@ -6,7 +6,7 @@ from unittest.mock import patch
 from uuid import uuid4
 
 import pytest
-from helpers import account
+from helpers import account, seed_current_receipt
 from sqlalchemy import select
 from test_github import integration
 
@@ -105,7 +105,7 @@ def test_parse_grounded_response_rejects_hallucinations():
         assistant.parse_grounded_response("not json", allowed)
 
 
-def _seed_remediation_fixture(email):
+def _seed_remediation_fixture(email, monkeypatch):
     now = datetime.now(UTC)
     with session() as db, db.begin():
         user = db.scalar(select(User).where(User.email == email))
@@ -219,6 +219,9 @@ def _seed_remediation_fixture(email):
                 reason="INITIAL_FULL",
             )
         )
+        seed_current_receipt(
+            monkeypatch, db, repo, branch, s5_clean, commits[4], files[commits[4].id]
+        )
         vuln = Vulnerability(
             repository_id=repo.id,
             branch_id=branch.id,
@@ -263,7 +266,7 @@ def _seed_remediation_fixture(email):
 async def test_offline_guidance_ai_gates_and_scoped_verification(client, monkeypatch):
     owner = await account(client)
     owner_headers = dict(client.headers)
-    ids = _seed_remediation_fixture(owner["email"])
+    ids = _seed_remediation_fixture(owner["email"], monkeypatch)
 
     # Offline guidance works with AI disabled (default).
     g_resp = await client.get(
@@ -282,7 +285,9 @@ async def test_offline_guidance_ai_gates_and_scoped_verification(client, monkeyp
     ).status_code == 503
 
     # Cross-user isolation returns 404 everywhere.
-    await account(client)
+    other = await account(client)
+    with monkeypatch.context() as scoped:
+        foreign = _seed_remediation_fixture(other["email"], scoped)
     assert (
         await client.get(
             f"/api/v1/remediation/findings/{ids['vulnerability_id']}/guidance"
@@ -300,6 +305,16 @@ async def test_offline_guidance_ai_gates_and_scoped_verification(client, monkeyp
 
     client.headers.clear()
     client.headers.update(owner_headers)
+    result = (
+        await client.post(
+            f"/api/v1/remediation/findings/{ids['vulnerability_id']}/verify",
+            json={
+                "verification_scan_id": str(foreign["s5_clean"]),
+                "note": "Unknown scan.",
+            },
+        )
+    ).json()
+    assert result["commit_sha"] is None and result["limitations"] == ["scan_not_found"]
     monkeypatch.setenv("AI_REMEDIATION_ENABLED", "true")
     monkeypatch.setenv("AI_DATA_POLICY_DIGEST", POLICY)
 
@@ -400,7 +415,7 @@ async def test_offline_guidance_ai_gates_and_scoped_verification(client, monkeyp
         assert body["remediation_verification"] == "PENDING"
         assert body["finding_status"] == "OPEN"
 
-    # Still-present scan marks remediation FAILED and leaves finding OPEN.
+    # An old positive cannot invalidate a newer decision.
     present_resp = await client.post(
         f"/api/v1/remediation/findings/{ids['vulnerability_id']}/verify",
         json={
@@ -409,8 +424,8 @@ async def test_offline_guidance_ai_gates_and_scoped_verification(client, monkeyp
             "note": "Still present in s2.",
         },
     )
-    assert present_resp.json()["result"] == "STILL_PRESENT"
-    assert present_resp.json()["remediation_verification"] == "FAILED"
+    assert present_resp.json()["result"] == "INCONCLUSIVE"
+    assert present_resp.json()["remediation_verification"] == "PENDING"
 
     # Complete covering scan absent finding -> VERIFIED_FIXED (does not close unless requested).
     verified_resp = await client.post(

@@ -73,6 +73,7 @@ All endpoints require an active owner bearer session. Inaccessible resources ret
 | POST /api/v1/repositories/{repository_id}/scans | 202 for a new or matching pending FULL review. Only optional JSON field is branch, defaulting to the default branch. 409 if no eligible synchronized head or a PUSH attempt is pending, 503 if disabled. Ten requests per user per fixed minute |
 | GET /api/v1/repositories/{repository_id}/scans | Newest attempts first |
 | GET /api/v1/scans/{scan_id} | Revision and IDs, status, timestamps, duration, failure code, coverage and per-tool progress. review_ms measures report handling only |
+| GET /api/v1/scans/{scan_id}/evidence | 200 with scan_id, [state](FULL_ASSESSMENT.md#evidence-receipts), receipt_digest, packet_digest, signer_digest and policy_digest. Digests are null until consistency is verified |
 | GET /api/v1/scans/{scan_id}/findings | Occurrences with path, location, detector group, validation and optional severity. No report text. Check coverage even for empty lists |
 
 Lists use limit 1–100 (default 20) and offset 0–100000 (default 0). GET /api/v1/repositories/{repository_id}/sync/status exposes each branch's baseline_scan_id separately from its observed and synchronized revisions.

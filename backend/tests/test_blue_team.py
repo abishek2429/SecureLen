@@ -4,7 +4,7 @@ from datetime import UTC, datetime, timedelta
 from uuid import uuid4
 
 import pytest
-from helpers import account
+from helpers import account, seed_current_receipt
 from pydantic import ValidationError
 from sqlalchemy import select
 from test_github import integration
@@ -21,6 +21,7 @@ from app.models import (
     Repository,
     RepositoryBranch,
     Scan,
+    ScanTarget,
     SourceFile,
     User,
     Vulnerability,
@@ -85,7 +86,7 @@ def test_worker_registers_blue_team_task(monkeypatch):
     assert w.conf.task_routes["securelen.blue.*"] == {"queue": "securelen.blue"}
 
 
-def _seed_project_history(email):
+def _seed_project_history(email, monkeypatch):
     now = datetime.now(UTC)
     with session() as db, db.begin():
         user = db.scalar(select(User).where(User.email == email))
@@ -193,6 +194,15 @@ def _seed_project_history(email):
         db.add_all([f_app, f_req, f_app_c2, f_app_c3])
         db.flush()
 
+        db.add(
+            ScanTarget(
+                scan_id=s3_clean.id,
+                commit_id=c3.id,
+                file_id=f_app_c3.id,
+                reason="INITIAL_FULL",
+            )
+        )
+        seed_current_receipt(monkeypatch, db, repo, branch, s3_clean, c3, [f_app_c3])
         # Finding 1: Semgrep HIGH finding seen in s1 and still absent in s3_clean.
         v_sast = Vulnerability(
             repository_id=repo.id,
@@ -296,10 +306,10 @@ def _seed_project_history(email):
 
 @pytest.mark.anyio
 @integration
-async def test_lifecycle_resolution_remediation_and_isolation(client):
+async def test_lifecycle_resolution_remediation_and_isolation(client, monkeypatch):
     owner = await account(client)
     owner_headers = dict(client.headers)
-    ids = _seed_project_history(owner["email"])
+    ids = _seed_project_history(owner["email"], monkeypatch)
 
     # Listing exposes priority elevation from Red Team verification & OSV advisory link.
     listing = (

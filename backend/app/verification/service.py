@@ -7,6 +7,7 @@ from fastapi import HTTPException
 from pydantic import BaseModel, ConfigDict, Field
 from sqlalchemy import select
 
+from app.assessments import receipts
 from app.blue_team import contracts as bt
 from app.blue_team import service as blue
 from app.enums import Coverage, Lifecycle, ScanStatus, Verification
@@ -15,11 +16,8 @@ from app.models import (
     Commit,
     Remediation,
     Scan,
-    ScanTarget,
-    SourceFile,
     User,
     Vulnerability,
-    VulnerabilityOccurrence,
 )
 from app.projects import MissingProject, owned
 
@@ -57,48 +55,6 @@ class FixVerifyResponse(BaseModel):
     limitations: list[str]
 
 
-def _historical_paths(db, vuln_id: UUID) -> set[str]:
-    return set(
-        db.scalars(
-            select(SourceFile.path)
-            .join(
-                VulnerabilityOccurrence,
-                VulnerabilityOccurrence.file_id == SourceFile.id,
-            )
-            .where(VulnerabilityOccurrence.vulnerability_id == vuln_id)
-            .distinct()
-        ).all()
-    )
-
-
-def _paths_in_scan_scope(
-    db, scan: Scan, required_paths: set[str]
-) -> tuple[bool, list[str]]:
-    if not required_paths:
-        return False, ["no_historical_paths"]
-    target_paths = set(
-        db.scalars(
-            select(SourceFile.path)
-            .join(ScanTarget, ScanTarget.file_id == SourceFile.id)
-            .where(ScanTarget.scan_id == scan.id)
-        ).all()
-    )
-    if target_paths:
-        missing = sorted(required_paths - target_paths)
-        return (not missing), (["target_file_not_in_scan_targets"] if missing else [])
-    manifest_paths = set(
-        db.scalars(
-            select(SourceFile.path).where(
-                SourceFile.commit_id == scan.commit_id,
-                SourceFile.path.in_(list(required_paths)),
-            )
-        ).all()
-    )
-    if manifest_paths == required_paths:
-        return True, ["manifest_scope_fallback"]
-    return False, ["target_file_missing_from_snapshot"]
-
-
 def verify_fix(db, user: User, vulnerability_id: UUID, data: FixVerifyRequest) -> dict:
     vuln = db.scalar(
         owned(user, Vulnerability)
@@ -110,11 +66,23 @@ def verify_fix(db, user: User, vulnerability_id: UUID, data: FixVerifyRequest) -
 
     rem = None
     if data.remediation_id is not None:
-        rem = db.get(Remediation, data.remediation_id, with_for_update=True)
-        if rem is None or rem.vulnerability_id != vuln.id:
+        rem = db.scalar(
+            select(Remediation)
+            .where(
+                Remediation.id == data.remediation_id,
+                Remediation.vulnerability_id == vuln.id,
+            )
+            .with_for_update()
+        )
+        if rem is None:
             raise HTTPException(404)
 
-    scan = db.get(Scan, data.verification_scan_id)
+    scan = db.scalar(
+        owned(user, Scan).where(
+            Scan.id == data.verification_scan_id,
+            Scan.repository_id == vuln.repository_id,
+        )
+    )
     limitations: list[str] = []
     commit_sha = None
     if scan is None:
@@ -134,7 +102,7 @@ def verify_fix(db, user: User, vulnerability_id: UUID, data: FixVerifyRequest) -
         last_scan = db.get(Scan, vuln.last_scan_id)
         same_branch = scan.branch_id == vuln.branch_id
         chronology = (
-            last_scan is None or scan.created_at >= last_scan.created_at
+            last_scan is not None and scan.created_at >= last_scan.created_at
         ) and same_branch
         complete = (
             scan.status == ScanStatus.COMPLETED
@@ -142,12 +110,10 @@ def verify_fix(db, user: User, vulnerability_id: UUID, data: FixVerifyRequest) -
             and not bool((scan.coverage_details or {}).get("limited"))
         )
         tool_ok = blue._scan_covers_tool(scan, vuln.detection_source)
-        required_paths = _historical_paths(db, vuln.id)
-        in_scope, scope_notes = (
-            _paths_in_scan_scope(db, scan, required_paths)
-            if same_branch
-            else (False, ["wrong_branch"])
+        scope_notes = (
+            receipts.limitations(db, vuln, scan) if same_branch else ["wrong_branch"]
         )
+        in_scope = not scope_notes
         limitations.extend(scope_notes)
         present = (
             blue._finding_present_in_scan(db, vuln.id, scan.id)
@@ -165,10 +131,9 @@ def verify_fix(db, user: User, vulnerability_id: UUID, data: FixVerifyRequest) -
         if not same_branch:
             limitations.append("scan_on_different_branch")
             result = "INCONCLUSIVE"
-        elif present:
+        elif present and chronology and complete and tool_ok and in_scope:
             result = "STILL_PRESENT"
-            if chronology:
-                vuln.last_scan_id = scan.id
+            vuln.last_scan_id = scan.id
             if rem is not None:
                 rem.verification = Verification.FAILED
             if vuln.status == Lifecycle.RESOLVED:
@@ -204,7 +169,7 @@ def verify_fix(db, user: User, vulnerability_id: UUID, data: FixVerifyRequest) -
                 else None,
                 "result": result,
                 "ai_used": False,
-                "note": data.note,
+                "limitations": sorted(set(limitations)),
                 "checks": checks.model_dump(),
             },
         )

@@ -48,3 +48,28 @@ From backend run `SECURELEN_TEST_POSTGRES=1 uv run pytest -q tests/test_assessme
 ## Continuous review extension
 
 The [optional push workflow](CONTINUOUS_REVIEW.md) reuses this packet format and adds signed carry information only for eligible PUSH attempts. Manual, periodic, initial and fallback full packets must supply fresh coverage. In all modes the recognized but unsupported .mts and .cts input types prevent full credit.
+
+## Evidence receipts
+
+The owner can call `GET /api/v1/scans/{scan_id}/evidence` with the usual bearer session. The API returns the scan ID, state and four nullable SHA-256 digests. Use `packet_digest` to compare the exact signed file, including its signature, with the private reviewer archive. The signer digest fingerprints the lowercase hex public key text. The policy digest identifies the configured policy. The receipt digest checks consistency of the persisted review. Detector lists, private paths and report bodies stay out of this response.
+
+| State | Interpretation and action |
+|---|---|
+| PENDING | Queued or running. Wait for publication. |
+| INCOMPLETE | Failed, cancelled, partial or limited. Check the scan's coverage and failure fields. |
+| UNAVAILABLE | Complete review without a receipt, including earlier history. Request a new full review. |
+| MISMATCH | The checksum or recorded revision disagrees with stored evidence. Preserve history and investigate before relying on the result. |
+| HISTORICAL | Internally consistent, but the local grant, monitored head, trusted baseline, reviewer or policy has changed or is unavailable. |
+| CURRENT | Consistent for the current locally authorized and synchronized branch baseline. Individual findings still require fresh coverage. |
+
+Only CURRENT and HISTORICAL return digest values. Inspection uses local state without contacting GitHub. A new push that has yet to reach SecureLen may change the remote head.
+
+### What the receipt checks
+
+After signature verification and the final authorization check, each complete tool result must match the job, snapshot, policy and exact requested and confirmed paths. Only Semgrep can subtract explicitly carried files. Publication writes a format 1 checksum and per-tool detector hashes to private scan metadata in the baseline transaction. The checksum binds the attempt, repository, branch, owner, installation, connection time, revisions, manifest, trust settings, packet, coverage, carry information and observed scanner, detector, path and line spans. Inspection reconstructs the manifest and observations from PostgreSQL. Mutable triage decisions remain independent.
+
+This checksum detects inconsistent records. Anyone with unrestricted database write access could recompute it. Retain original signed packets separately for independent audit. SecureLen verifies the reviewer's signature at intake and relies on the reviewer for external execution evidence. A receipt alone cannot establish that a repository is secure.
+
+### Using evidence for a retest
+
+Use the current baseline on the same branch, at least as recent as the last observation. Require the original detector in the signed tool inventory and explicit targets with fresh tool coverage for every historical path. File presence, carried credit, a renamed or deleted path, and an empty findings list alone cannot establish a fix. Request a fresh full review for missing coverage. Cases where a path no longer exists need separate review. If another transaction is updating the grant or branch, verification declines the change. Retry after the update finishes.
