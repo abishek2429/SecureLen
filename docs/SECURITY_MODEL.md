@@ -27,3 +27,7 @@ Treat repository text, external documentation and tool responses as untrusted da
 ## Push ingress
 
 Authenticate original bytes with a dedicated high-entropy GitHub App secret and constant-time signature comparison. GitHub signs the body only. Treat delivery and event headers as untrusted routing metadata. A second unique digest blocks identical signed bytes under a changed delivery UUID. This can also suppress byte-identical legitimate pushes. There is no signed freshness timestamp. Preserve receipts, use TLS, limit request rate at ingress and reconcile missed heads manually. Never grant access based on payload fields alone. Recheck the current connection and provider permissions. See [push controls](GITHUB_INTEGRATION.md#push-webhooks).
+
+## Assessment evidence
+
+The [reviewer's public key](FULL_ASSESSMENT.md#configuration) is a deployment-wide trust anchor. Reviewers can attest to coverage across projects, so restrict signing authority, independently verify file execution and approved policy, and audit key and policy changes. Separate deployments are required for independent signing domains. Protect the private inbox and never accept signed reports from repository paths. Validate exact packet binding and recheck authorization and branch version at publication. Treat every report as untrusted even after authentication. Keep pre-redacted inputs private. No external assessment engine runs on the application host.

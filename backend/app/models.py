@@ -135,6 +135,7 @@ class RepositoryBranch(Record):
 
 
 class Scan(Record):
+    review_due_at: Mapped[datetime | None] = col(index=True)
     __tablename__ = "scans"
     repository_id: Mapped[UUID]
     branch_id: Mapped[UUID]
@@ -265,8 +266,8 @@ class Vulnerability(Record):
     fingerprint: Mapped[str]
     category: Mapped[str]
     cwe: Mapped[str | None]
-    severity: Mapped[e.Severity] = choice(e.Severity)
-    confidence: Mapped[float]
+    severity: Mapped[e.Severity | None] = choice(e.Severity)
+    confidence: Mapped[float | None]
     detection_source: Mapped[str]
     first_scan_id: Mapped[UUID]
     last_scan_id: Mapped[UUID]

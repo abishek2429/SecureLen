@@ -243,6 +243,11 @@ def perform(db, job, storage):
         if oid == observed:
             branch.latest_commit_id = current.id
             branch.missing = False
+            if not branch.baseline_scan_id:
+                from app.assessments.service import schedule
+
+                db.flush()
+                schedule(db, repo, branch, previous, "INITIAL_SYNC")
     audit(db, job, "clone_completed" if initial else "fetch_completed")
     audit(db, job, "snapshot_reused" if reused else "snapshot_created")
     return metrics

@@ -1,6 +1,6 @@
 # SecureLen
 
-SecureLen studies whether dependency-aware reassessment can reduce work while preserving security coverage. The [API](docs/API_DESIGN.md) supports accounts, projects, optional GitHub App connections and queued Git snapshots. The UI is a landing page. Signed GitHub pushes can trigger synchronization. Scanner adapters are verified on controlled fixtures only. Repository assessments are pending.
+SecureLen studies whether dependency-aware reassessment can reduce work while preserving security coverage. The [API](docs/API_DESIGN.md) supports accounts, projects, optional GitHub App connections and queued Git snapshots. The UI is a landing page. Signed GitHub pushes can trigger synchronization. SecureLen can review existing signed scanner reports and publish branch-specific baselines. Scanner execution is confined to controlled test fixtures.
 
 Start with [current status and next prompt](docs/PROJECT_STATE.md). See the [implementation audit](docs/IMPLEMENTATION_AUDIT.md), [reuse decisions](docs/OPEN_SOURCE_STRATEGY.md), [component register](docs/THIRD_PARTY_COMPONENTS.md), [scanner design](docs/SCANNER_ARCHITECTURE.md) and [roadmap](docs/DEVELOPMENT_ROADMAP.md).
 
@@ -102,3 +102,7 @@ See [push webhook setup](docs/GITHUB_INTEGRATION.md#push-webhooks) for the secre
 ## Phase 7 scanner adapter tests
 
 The [scanner lab](docs/SCANNER_ARCHITECTURE.md#reproduce-the-six-cli-checks) runs pinned tools on inert local fixtures. Set SECURELEN_TEST_SCANNER_ARTIFACTS only for these opt-in checks. Ordinary tests cover the adapter contract without external binaries.
+
+## Phase 8 evidence review
+
+[Full assessment setup](docs/FULL_ASSESSMENT.md) covers migration f6c82112c982, the reviewer public key, policy digest, private report inbox and securelen.baseline worker. Review is opt-in. The existing GitHub integration remains usable with these settings blank.

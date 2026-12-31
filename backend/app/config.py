@@ -24,6 +24,9 @@ class Settings(BaseSettings):
     redis_port: int = 6379
     auth_limit: int = Field(default=20, gt=0)
     task_timeout: int = Field(default=120, ge=10)
+    assessment_public_key: str = ""
+    assessment_policy_digest: str = ""
+    assessment_inbox: str = ""
 
     @model_validator(mode="after")
     def validate_origins(self):

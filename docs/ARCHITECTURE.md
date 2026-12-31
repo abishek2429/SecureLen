@@ -1,6 +1,6 @@
 # Architecture
 
-React renders a landing page. FastAPI manages accounts, projects and GitHub connections. PostgreSQL holds durable state. Redis and Celery support diagnostics and authorized Git synchronization. [GitHub push dispatch](GITHUB_INTEGRATION.md#push-webhooks) uses a PostgreSQL outbox and Celery Beat. Assessment workflows remain planned. See the [audit](IMPLEMENTATION_AUDIT.md).
+React renders a landing page. FastAPI manages accounts, projects and GitHub connections. PostgreSQL holds durable state. Redis and Celery support diagnostics and authorized Git synchronization. [GitHub push dispatch](GITHUB_INTEGRATION.md#push-webhooks) uses a PostgreSQL outbox and Celery Beat. Optional [full assessment review](FULL_ASSESSMENT.md) checks externally signed evidence against a synchronized snapshot. See the [audit](IMPLEMENTATION_AUDIT.md).
 
 Use the [component decisions](OPEN_SOURCE_STRATEGY.md) and [adapter contracts](SCANNER_ARCHITECTURE.md). SecureLen selects scope, tracks evidence and coordinates publication. External tools supply analysis. Start with file import edges and reverse dependents across old and new snapshots. Import graphs alone cannot establish data flow.
 
@@ -28,7 +28,7 @@ These are logical responsibilities within a modular monolith. Reuse existing bac
 | reporting | Reporting and Notification renders approved records and delivers updates to permitted recipients. |
 | api and frontend | API and Dashboard accept requests and display persisted state. Routes delegate decisions to application services. |
 
-The protocols in app/ports.py separate tools and AI providers. The [scanner boundary](SCANNER_ARCHITECTURE.md) normalizes Semgrep, Gitleaks and OSV-Scanner reports and tracks coverage independently of persistence. The [Phase 3 API and worker](API_DESIGN.md) support project management and diagnostics. Only the fixture lab executes tools. Live assessment workers and ZAP remain future work.
+The protocols in app/ports.py separate tools and AI providers. The [scanner boundary](SCANNER_ARCHITECTURE.md) normalizes Semgrep, Gitleaks and OSV-Scanner reports and tracks coverage independently of persistence. The [Phase 3 API and worker](API_DESIGN.md) support project management and diagnostics. Only the fixture lab executes tools. The baseline worker verifies existing reports, stores observations and conditionally publishes scanner coverage. ZAP remains future work.
 
 ## Branch state contract
 

@@ -53,3 +53,7 @@ Verify GitHub HMAC over bounded original bytes before parsing. Keep global recei
 ## Scanner adapters
 
 Follow docs/SCANNER_ARCHITECTURE.md. Keep CLI fixture execution separate from application processes. Never use test rules or synthetic advisories to certify coverage. Preserve the approved manifest, digest checks, strict path and detector validation and sanitized errors. Run the opt-in lab when changing a pin or tool contract and report any skipped CLI cases.
+
+## Full assessment review
+
+Keep the reviewer private key outside SecureLen. Bind already redacted evidence to the exact attempt, connection, head, snapshot and policy. Hold a snapshot reader lease and recheck authority and branch version before atomic publication. Missing, partial, failed or stale reviews must preserve the prior baseline and cannot resolve absent findings. See docs/FULL_ASSESSMENT.md.

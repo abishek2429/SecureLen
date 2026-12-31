@@ -1,6 +1,6 @@
 # Scanner adapters
 
-Prompt 07 implements a typed, in-memory adapter and three JSON decoders under [backend/app/scanners](../backend/app/scanners). The only executable runner is a [fixture lab](../backend/tests/test_scanner_lab.py). It generates harmless inputs internally. No API, Celery task or repository path is connected to it. No assessment is persisted.
+Prompt 07 implements a typed, in-memory adapter and three JSON decoders under [backend/app/scanners](../backend/app/scanners). The only executable runner is a [fixture lab](../backend/tests/test_scanner_lab.py). It generates harmless inputs internally. No API, Celery task or repository path is connected to it. The separate [assessment worker](FULL_ASSESSMENT.md) can persist reviewed evidence from signed reports. It never invokes the fixture runner.
 
 ## Contract
 

@@ -17,7 +17,7 @@ Implemented and verified locally with signed fixtures, PostgreSQL, Redis, Celery
 
 ## Remaining prompts
 
-Phase 2 covers open-source security tools (07–08), phase 3 core intelligence (09–11), phase 4 evidence review and remediation (12–15), and phase 5 platform delivery (16–18). Prompt 07 completed the [controlled fixture checks](SCANNER_ARCHITECTURE.md). Prompt 08 is next. Live use still requires approved content, coverage evidence and isolation.
+Phase 2 covers open-source security tools (07–08), phase 3 core intelligence (09–11), phase 4 evidence review and remediation (12–15), and phase 5 platform delivery (16–18). Prompt 07 completed the [controlled fixture checks](SCANNER_ARCHITECTURE.md). Prompt 08 is partial. [Signed report review](FULL_ASSESSMENT.md), history and conditional publication are implemented. Automatic scanner execution on connected repositories remains outstanding. The tests use synthetic evidence and mocked GitHub.
 
 | Prompt | Prerequisites | Prefer to reuse | Acceptance evidence |
 |---|---|---|---|

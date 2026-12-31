@@ -5,6 +5,7 @@ from kombu import Queue
 from redis.exceptions import ConnectionError as RedisConnectionError
 from redis.exceptions import TimeoutError as RedisTimeoutError
 
+from app.assessments.evidence import configured as review_configured
 from app.config import Settings, configure_logging
 from app.infrastructure import redis_url, store
 from app.sync.jobs import TASKS
@@ -28,11 +29,16 @@ def create_worker():
             )
         ),
         beat_schedule={
+            "full-reviews": {
+                "task": "securelen.assessments.review",
+                "schedule": 10.0,
+                "options": {"queue": "securelen.baseline", "expires": 10},
+            },
             "github-pushes": {
                 "task": "securelen.github.dispatch",
                 "schedule": 10.0,
                 "options": {"queue": "securelen.internal", "expires": 10},
-            }
+            },
         },
         task_default_queue="securelen.internal",
         task_routes={"securelen.sync.*": {"queue": "securelen.repositories"}},
@@ -50,6 +56,9 @@ def create_worker():
         worker_hijack_root_logger=False,
     )
 
+    if not review_configured(cfg):
+        worker.conf.beat_schedule.pop("full-reviews", None)
+
     @worker.task(
         name="securelen.diagnostic",
         shared=False,
@@ -65,6 +74,12 @@ def create_worker():
         from app.github.dispatch import drain
 
         drain()
+
+    @worker.task(name="securelen.assessments.review", shared=False)
+    def review():
+        from app.assessments.service import poll
+
+        poll()
 
     for operation, suffix in TASKS.items():
         register_sync(worker, operation, suffix)

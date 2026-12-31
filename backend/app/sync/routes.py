@@ -50,6 +50,7 @@ class JobView(BaseModel):
 
 
 class BranchStatus(BaseModel):
+    baseline_scan_id: UUID | None
     branch: str
     observed_sha: str | None
     synchronized_sha: str | None

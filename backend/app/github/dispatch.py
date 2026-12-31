@@ -8,7 +8,7 @@ from sqlalchemy import select
 
 from app.database import session
 from app.enums import Processing
-from app.github.webhooks import recipients
+from app.github.service import active_connections
 from app.models import Repository, RepositoryBranch, SynchronizationJob, WebhookDispatch
 from app.sync import jobs
 from app.sync.storage import Limits
@@ -22,7 +22,7 @@ def finish(item, ok):
 def prepare(db, item, now):
     # Lock the same repository row as manual requests before touching sync jobs.
     row = db.execute(
-        recipients()
+        active_connections()
         .where(
             Repository.id == item.repository_id,
             Repository.installation_id == item.installation_id,

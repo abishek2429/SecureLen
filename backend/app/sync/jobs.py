@@ -201,6 +201,7 @@ def status(db, user, rid):
         branches.append(
             {
                 "branch": b.name,
+                "baseline_scan_id": b.baseline_scan_id,
                 "observed_sha": b.observed_sha,
                 "synchronized_sha": oid,
                 "ready_for_assessment": ready,

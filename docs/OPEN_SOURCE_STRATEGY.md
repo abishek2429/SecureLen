@@ -55,3 +55,7 @@ Prompt 06 reuses Python hmac and GitHub's [documented delivery contract](GITHUB_
 ## Prompt 07 verification
 
 The [lab](SCANNER_ARCHITECTURE.md) reuses three pinned upstream CLIs and Pydantic for JSON validation. Native Semgrep avoids a second Python environment but its experimental mode requires version-specific tests. Gitleaks does not establish coverage from JSON alone. OSV's offline database permits a synthetic advisory without sending dependency information externally. Recheck [artifact pins and rights](THIRD_PARTY_COMPONENTS.md#prompt-07-fixture-artifacts) on updates. No application package was added.
+
+## Prompt 08 review
+
+Reuse the installed cryptography Ed25519 verifier, Pydantic report adapters, snapshot reader, SQLAlchemy transactions and existing Beat scheduler. The [signed evidence workflow](FULL_ASSESSMENT.md) adds a trusted external reviewer requirement. No additional package, signing service or application-host scanner is installed.
