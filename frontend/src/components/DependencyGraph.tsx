@@ -111,7 +111,7 @@ export function DependencyGraph({
 					onChange={(e) => setFilter(e.target.value)}
 					placeholder="Filter edges by path..."
 					aria-label="Filter dependency edges by path"
-					className="rounded-md border border-slate-300 bg-white px-3 py-1.5 text-sm focus:border-blue-600 focus:outline-none"
+					className="rounded-md border border-slate-300 bg-white px-3 py-1.5 text-sm focus:border-blue-600"
 				/>
 			</div>
 
@@ -126,14 +126,14 @@ export function DependencyGraph({
 						gapEntries.length
 							? `Parser gaps: ${gapEntries.map(([k, v]) => `${k} (${v})`).join(", ")}.`
 							: "",
-						"Import edges represent possible file dependencies only, not runtime data flow.",
+						"These imports show possible file dependencies. Runtime data flow may differ.",
 					]
 						.filter(Boolean)
 						.join(" ")}
 				/>
 			) : null}
 
-			<fieldset className="flex flex-wrap gap-1.5">
+			<fieldset className="flex min-w-0 max-h-48 flex-wrap gap-1.5 overflow-y-auto p-2">
 				<legend className="sr-only">Select file node</legend>
 				{nodes.map((node) => {
 					const isSelected = selected === node.path;
@@ -151,7 +151,7 @@ export function DependencyGraph({
 				})}
 			</fieldset>
 
-			<div className="overflow-x-auto rounded-lg border border-slate-200 bg-white p-3">
+			<div className="max-h-[55vh] overflow-auto rounded-lg border border-slate-200 bg-white p-3">
 				<svg
 					role="img"
 					aria-label={`Static import graph for branch ${data.branch_name}`}
@@ -224,7 +224,7 @@ export function DependencyGraph({
 			</div>
 
 			<div className="overflow-x-auto rounded-lg border border-slate-200 bg-white">
-				<table className="w-full text-left text-xs">
+				<table aria-label="Import edges" className="w-full text-left text-xs">
 					<thead className="border-b border-slate-200 bg-slate-50 font-mono text-[11px] uppercase text-slate-600">
 						<tr>
 							<th className="px-3 py-2">Source file</th>

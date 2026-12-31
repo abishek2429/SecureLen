@@ -40,9 +40,11 @@ function BucketCard({ title, bucket }: { title: string; bucket: ScanBucket }) {
 }
 
 export function ReportPanel({
+	branchId,
 	report,
 	onDefectDojoExport,
 }: {
+	branchId?: string;
 	report: RepositoryReport | null;
 	onDefectDojoExport?: (branchId: string, tool: string) => void;
 }) {
@@ -61,15 +63,15 @@ export function ReportPanel({
 		...Object.values(report.findings.by_severity),
 		report.findings.severity_unknown,
 	);
-	const defaultBranch = report.branches[0];
+	const exportBranch = report.branches.find(
+		(b) => b.id === branchId && b.monitoring && !b.missing,
+	);
 
 	return (
 		<div className="space-y-6">
 			<div className="flex flex-wrap items-center justify-between gap-3">
 				<div>
-					<h2 className="text-lg font-semibold">
-						Tenant-isolated security report
-					</h2>
+					<h2 className="text-lg font-semibold">Repository summary</h2>
 					<p className="text-xs text-slate-600">
 						Generated {formatTime(report.generated_at)} · Persisted records only
 					</p>
@@ -87,10 +89,11 @@ export function ReportPanel({
 					>
 						Download JSON report
 					</button>
-					{defaultBranch && onDefectDojoExport ? (
+					{exportBranch && onDefectDojoExport ? (
 						<button
 							type="button"
-							onClick={() => onDefectDojoExport(defaultBranch.id, "semgrep")}
+							onClick={() => onDefectDojoExport(exportBranch.id, "semgrep")}
+							aria-describedby="export-branch"
 							className="rounded-md border border-slate-300 bg-white px-3 py-1.5 text-sm font-medium text-slate-700 hover:bg-slate-50"
 						>
 							Export DefectDojo JSON
@@ -99,6 +102,18 @@ export function ReportPanel({
 				</div>
 			</div>
 
+			{onDefectDojoExport && (
+				<p id="export-branch" className="text-sm text-slate-600">
+					{exportBranch ? (
+						<>
+							<strong>DefectDojo export</strong> · Semgrep · {exportBranch.name}
+							. Select the monitored branch in Overview.
+						</>
+					) : (
+						"DefectDojo export needs an available monitored branch."
+					)}
+				</p>
+			)}
 			<div className="grid gap-4 md:grid-cols-2">
 				<BucketCard title="Full assessments" bucket={report.comparison.full} />
 				<BucketCard
@@ -136,7 +151,7 @@ export function ReportPanel({
 				<div className="rounded-lg border border-slate-200 bg-white p-4 space-y-4">
 					<div>
 						<h3 className="text-xs font-semibold uppercase tracking-wider text-slate-500">
-							Branch state contract
+							Branch revisions
 						</h3>
 						<div className="mt-2 space-y-2">
 							{report.branches.length === 0 ? (
@@ -149,9 +164,13 @@ export function ReportPanel({
 									>
 										<span className="font-mono font-semibold">{b.name}</span>
 										<div className="flex flex-wrap items-center gap-2 font-mono">
-											<span>obs {shortSha(b.observed_sha)}</span>
-											<span>sync {shortSha(b.synchronized_sha)}</span>
-											<span>base {shortSha(b.baseline_scan_id)}</span>
+											<span>Observed commit {shortSha(b.observed_sha)}</span>
+											<span>
+												Synchronized commit {shortSha(b.synchronized_sha)}
+											</span>
+											<span>
+												Baseline scan ID {shortSha(b.baseline_scan_id)}
+											</span>
 											{b.stale ? <Badge value="STALE" /> : null}
 										</div>
 									</div>
@@ -169,7 +188,7 @@ export function ReportPanel({
 							</div>
 						</div>
 						<div className="rounded border border-slate-100 p-2">
-							<div className="text-slate-500">Dynamic imports</div>
+							<div className="text-slate-500">Imported dynamic reports</div>
 							<div className="mt-1 font-mono">
 								{report.dynamic_assessments.imported_reports} reports (
 								{report.dynamic_assessments.live_execution_status})

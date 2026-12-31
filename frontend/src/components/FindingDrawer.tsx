@@ -1,4 +1,4 @@
-import { type FormEvent, useState } from "react";
+import { type FormEvent, type RefObject, useState } from "react";
 import type {
 	FindingDetail,
 	FixVerifyResponse,
@@ -8,6 +8,7 @@ import type {
 import { Badge, formatTime, StateBanner, shortSha } from "./StatusViews";
 
 export function FindingDrawer({
+	drawerRef,
 	finding,
 	guidance,
 	scans,
@@ -19,6 +20,7 @@ export function FindingDrawer({
 	onAddRemediation,
 	onVerifyFix,
 }: {
+	drawerRef: RefObject<HTMLElement | null>;
 	finding: FindingDetail;
 	guidance: GuidanceResponse | null;
 	scans: ScanRow[];
@@ -73,8 +75,13 @@ export function FindingDrawer({
 
 	return (
 		<section
+			ref={drawerRef}
+			tabIndex={-1}
+			onKeyDown={(e) => {
+				if (e.key === "Escape" && !busy) onClose();
+			}}
 			aria-label={`Finding details for ${finding.category}`}
-			className="space-y-5 rounded-xl border border-slate-200 bg-white p-5 shadow-sm"
+			className="scroll-mt-5 focus:outline-2 focus:outline-blue-600 space-y-5 rounded-xl border border-slate-200 bg-white p-5 shadow-sm"
 		>
 			<div className="flex flex-wrap items-start justify-between gap-3 border-b border-slate-200 pb-4">
 				<div>
@@ -94,6 +101,7 @@ export function FindingDrawer({
 				</div>
 				<button
 					type="button"
+					disabled={busy}
 					onClick={onClose}
 					className="rounded-md border border-slate-300 px-2.5 py-1 text-xs font-medium text-slate-700 hover:bg-slate-50"
 				>
@@ -118,7 +126,10 @@ export function FindingDrawer({
 					Occurrence timeline across commits ({finding.occurrences.length})
 				</h4>
 				<div className="mt-2 overflow-x-auto rounded border border-slate-200">
-					<table className="w-full text-left text-xs">
+					<table
+						aria-label="Occurrence timeline"
+						className="responsive-records w-full text-left text-xs"
+					>
 						<thead className="border-b border-slate-200 bg-slate-50 font-mono text-[11px] uppercase text-slate-600">
 							<tr>
 								<th className="px-3 py-2">Commit</th>
@@ -131,22 +142,25 @@ export function FindingDrawer({
 						<tbody className="divide-y divide-slate-100">
 							{finding.occurrences.map((occ) => (
 								<tr key={occ.id}>
-									<td className="px-3 py-2 font-mono">
+									<td data-label="Commit" className="px-3 py-2 font-mono">
 										{shortSha(occ.commit_sha)}
 									</td>
-									<td className="px-3 py-2 font-mono">
+									<td data-label="Path & lines" className="px-3 py-2 font-mono">
 										{occ.path}:{occ.start_line ?? "?"}
 										{occ.end_line && occ.end_line !== occ.start_line
 											? `-${occ.end_line}`
 											: ""}
 									</td>
-									<td className="px-3 py-2">
+									<td data-label="Coverage" className="px-3 py-2">
 										<Badge value={occ.scan_coverage} />
 									</td>
-									<td className="px-3 py-2">
+									<td data-label="Validation" className="px-3 py-2">
 										<Badge value={occ.validation} />
 									</td>
-									<td className="px-3 py-2 text-slate-600">
+									<td
+										data-label="Observed"
+										className="px-3 py-2 text-slate-600"
+									>
 										{formatTime(occ.created_at)}
 									</td>
 								</tr>
@@ -158,7 +172,7 @@ export function FindingDrawer({
 
 			{guidance ? (
 				<div className="rounded-lg border border-blue-200 bg-blue-50/60 p-4 text-sm">
-					<div className="flex items-center justify-between gap-2">
+					<div className="flex flex-wrap items-center justify-between gap-2">
 						<h4 className="font-semibold text-blue-950">
 							Offline remediation guidance ({guidance.playbook_key})
 						</h4>
@@ -178,7 +192,7 @@ export function FindingDrawer({
 				</div>
 			) : null}
 
-			<div className="grid gap-4 md:grid-cols-2">
+			<div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
 				<form
 					onSubmit={submitStatus}
 					className="space-y-3 rounded-lg border border-slate-200 p-4"
@@ -232,8 +246,14 @@ export function FindingDrawer({
 					<h4 className="text-xs font-semibold uppercase tracking-wider text-slate-500">
 						Offline fix verification retest
 					</h4>
+					<label
+						className="block text-sm font-medium"
+						htmlFor="verification-scan"
+					>
+						Verification scan
+					</label>
 					<select
-						aria-label="Verification scan"
+						id="verification-scan"
 						value={verifyScanId}
 						onChange={(e) => setVerifyScanId(e.target.value)}
 						className="w-full rounded border border-slate-300 px-2.5 py-1.5 text-sm font-mono"

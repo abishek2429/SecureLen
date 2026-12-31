@@ -1,8 +1,8 @@
 # SecureLen project state
 
 - **Deferred** — Prompt 20 live verification is on hold at user request. [Read-only verification](GITHUB_INTEGRATION.md#verify-a-designated-test-installation) is available. The workspace has no configured SecureLen GitHub App, designated test installation or approved HTTPS webhook URL.
-- **Last completed locally** — Prompt 23 measures [paired review scopes and signed evidence costs](PERFORMANCE_EVALUATION.md) on deterministic histories.
-- **Next** — Proposed Prompt 24, dashboard usability and accessibility across the [user journey](DEVELOPMENT_ROADMAP.md#prompt-16-user-journey).
+- **Last completed locally** — Prompt 24 improves [dashboard usability and accessibility](USER_GUIDE.md#navigating-the-workspace) and checks the responsive journey in Chromium.
+- **Next** — Proposed Prompt 25, local [deployment readiness](DEPLOYMENT.md) checks. Leave production deployment and live App verification on hold.
 - **Outstanding** — Production readiness gates remain open: pin container base images by digest, review Redis 7.4 RSALv2/SSPLv1 licensing, provision restricted DB roles/TLS ingress/isolated sandbox volume, verify live GitHub App + webhook delivery, automate live scanner execution (Prompts 08/11), add multi-user RBAC (Prompt 12), configure an approved AI provider if desired (Prompt 14), and provision an isolated lab before enabling dynamic execution (Prompt 15).
 
 ## Working foundation
@@ -33,6 +33,8 @@
 
 - 23 reuses the local Git, graph, scope and evidence modules. The benchmark requires no new dependency, migration or runtime configuration. Pinned CLI controls are separate from the paired synthetic reviews. Live execution time and detection accuracy remain open.
 
+- 24 uses existing React, Tailwind, native controls, local SVG artwork and Playwright. The dashboard uses report totals, separates branch revisions and ties DefectDojo exports to the selected monitored branch. Findings filtering covers loaded rows. No API, dependency, environment or migration changes.
+
 ## Decisions and blockers
 
 Retain the modular backend and workers. Synchronization cannot certify coverage. Preserve branch-specific trusted state and unassessed findings. See [branch semantics](ARCHITECTURE.md#branch-state-contract) and [MVP priorities](PROJECT_SCOPE.md#delivery-priorities).
@@ -40,6 +42,14 @@ Retain the modular backend and workers. Synchronization cannot certify coverage.
 Live private GitHub and webhook verification requires an authorized App, test repository, secrets and reachable HTTPS ingress. Before operational use require appropriate content licenses, provenance checks, isolated execution with verified quotas and an authorized immutable snapshot resolver. Fixture inputs cannot be used as security policy. Gitleaks reports have partial coverage. Semgrep uses the experimental native CLI. OSV ran with synthetic local data only. Deployment resource limits, distributed storage locking and server license review remain open.
 
 ## Latest local checks
+
+2026-12-31 for Prompt 24.
+
+- Frontend `npm test` passed 10 tests. `npm run lint` and `npm run build` passed, including the locally bundled illustration. Checked desktop and mobile sign-in layouts in Chromium.
+- From backend, `SECURELEN_CHROMIUM=/usr/bin/chromium SECURELEN_TEST_BROWSER=1 SECURELEN_TEST_POSTGRES=1 uv run --locked --group browser pytest -q --tb=short tests/test_browser.py tests/test_reporting.py` passed both tests. The 360 px finding details check initially exposed page overflow. The responsive records passed the final [journey](EVALUATION_AND_HARDENING.md#dashboard-usability-checks) with disposable services, mocked GitHub and signed fixtures.
+- `uv run --locked --group browser pytest -q --tb=short` passed 123 tests and skipped 88 opt-in cases, including the two run separately above. The other 86 integration and CLI cases were outside this UI regression run. Ruff lint and formatting, uv lock check and discovery of 23 project skills passed. No screen-reader certification, live provider verification or deployment.
+
+## Previous performance checks
 
 2026-12-31 for Prompt 23.
 

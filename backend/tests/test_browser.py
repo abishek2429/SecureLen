@@ -2,6 +2,7 @@
 
 import json
 import os
+import re
 import secrets
 import socket
 import subprocess
@@ -139,12 +140,25 @@ def page(dashboard, config):
             browser.close()
 
 
+def viewport(page, width):
+    page.set_viewport_size({"width": width, "height": 820})
+    assert page.evaluate("document.documentElement.scrollWidth <= innerWidth")
+
+
 def button(page, label):
     return page.get_by_role("button", name=label, exact=True)
 
 
 def register(page):
-    button(page, "Create account").first.click()
+    from playwright.sync_api import expect
+
+    viewport(page, 360)
+    button(page, "Create account").click()
+    expect(page.get_by_role("heading", name="Create your account")).to_be_focused()
+    button(page, "Show password").click()
+    expect(page.locator("#auth-password")).to_have_attribute("type", "text")
+    button(page, "Hide password").click()
+    expect(page.locator("#auth-password")).to_have_attribute("type", "password")
     page.locator("#auth-name").fill("Local reviewer")
     page.locator("#auth-email").fill(secrets.token_hex(8) + "@example.org")
     page.locator("#auth-password").fill(secrets.token_urlsafe(24))
@@ -153,6 +167,13 @@ def register(page):
     page.get_by_text("Account created. Sign in to continue.").wait_for()
     submit.click()
     page.get_by_label("New project name").wait_for()
+    menu = button(page, "Workspace menu")
+    menu.press("Enter")
+    expect(menu).to_have_attribute("aria-expanded", "true")
+    page.keyboard.press("Escape")
+    expect(menu).to_be_focused()
+    expect(menu).to_have_attribute("aria-expanded", "false")
+    viewport(page, 1280)
 
 
 def connect(page):
@@ -162,11 +183,15 @@ def connect(page):
     button(page, "Create project").click()
     page.get_by_text("No repositories connected to this project").wait_for()
     button(page, "Settings").click()
+    page.get_by_label("Display name").fill("Project reviewer")
+    button(page, "Save profile").click()
+    page.get_by_text("Profile updated.").wait_for()
     with page.expect_response("**/api/v1/integrations/github/callback**") as callback:
         button(page, "Connect GitHub").click()
     assert callback.value.status == 303
     page.get_by_text("No repositories connected to this project").wait_for()
     button(page, "Settings").click()
+    viewport(page, 360)
     page.get_by_label("GitHub installation").select_option("11")
     page.get_by_role("combobox", name="Repository", exact=True).select_option("21")
     branch = page.get_by_label("Monitoring branch")
@@ -182,6 +207,8 @@ def connect(page):
     check.check()
     connect_button.click()
     page.get_by_text("Latest synchronization · QUEUED").wait_for()
+    viewport(page, 360)
+    viewport(page, 1280)
     expect(button(page, "Request full review")).to_be_disabled()
     expect(page.get_by_label("Active repository")).to_contain_text("org/repo")
 
@@ -288,7 +315,24 @@ def test_dashboard_journey(
         button(page, "Dependencies").click()
         page.get_by_label("Filter dependency edges by path").fill("consumer.py")
         expect(page.get_by_role("cell", name="core.py")).to_be_visible()
+        viewport(page, 360)
+        button(page, "Workspace menu").click()
         button(page, "Findings").click()
+        expect(page.get_by_role("main")).to_be_focused()
+        query = page.get_by_label("Filter findings")
+        query.fill("no-such-category")
+        expect(button(page, "Inspect")).to_have_count(0)
+        button(page, "Clear filter").click()
+        viewport(page, 360)
+        button(page, "Inspect").press("Enter")
+        details = page.get_by_role(
+            "region", name="Finding details for synthetic-review"
+        )
+        expect(details).to_be_focused()
+        viewport(page, 360)
+        page.keyboard.press("Escape")
+        expect(button(page, "Inspect")).to_be_focused()
+        viewport(page, 1280)
         button(page, "Inspect").click()
         page.get_by_text("No AI used").wait_for()
         page.get_by_label("Remediation description").fill("Review synthetic marker")
@@ -323,6 +367,11 @@ def test_dashboard_journey(
     page.get_by_label("Remediation to verify").select_option(index=0)
     expect(page.get_by_text("VERIFIED_FIXED", exact=True)).to_have_count(0)
     button(page, "Report").click()
+    expect(button(page, "Export DefectDojo JSON")).to_have_accessible_description(
+        re.compile("Semgrep.*main")
+    )
+    viewport(page, 360)
+    viewport(page, 1280)
     report = download_json(page, "Download JSON report", fake)
     assert report["red_team_reviews"]["DENIED"] == 1
     assert report["remediations"]["VERIFIED"] == 1

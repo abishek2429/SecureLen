@@ -1,0 +1,63 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 420" fill="none">
+ <title>Shield over three layers of repository history</title>
+ <defs>
+  <linearGradient id="pane" x2=".28" y2="1">
+   <stop stop-color="#3078ff" stop-opacity=".3"/><stop offset="1" stop-color="#2464ff" stop-opacity=".08"/>
+  </linearGradient>
+  <linearGradient id="edge">
+   <stop stop-color="#245ce6"/><stop offset=".5" stop-color="#89edff"/><stop offset="1" stop-color="#4074fe"/>
+  </linearGradient>
+  <linearGradient id="glass" x2=".72" y2="1">
+   <stop stop-color="#a9f8ff"/><stop offset=".24" stop-color="#519bff"/><stop offset=".58" stop-color="#1d5cfb"/><stop offset="1" stop-color="#102bba"/>
+  </linearGradient>
+  <linearGradient id="rim" x2=".85" y2="1">
+   <stop stop-color="#cbfeff"/><stop offset=".5" stop-color="#5ba7ff"/><stop offset=".82" stop-color="#1d4aff"/><stop offset="1" stop-color="#80f8ff"/>
+  </linearGradient>
+  <radialGradient id="pool">
+   <stop stop-color="#69eeff"/><stop offset=".35" stop-color="#258bff" stop-opacity=".84"/><stop offset="1" stop-color="#0051ff" stop-opacity="0"/>
+  </radialGradient>
+  <pattern id="mesh" width="32" height="18" patternUnits="userSpaceOnUse">
+   <path d="M0 0 32 18M32 0 0 18" stroke="#71ceff" stroke-opacity=".24" stroke-width=".6"/>
+  </pattern>
+  <filter id="bloom" x="-100%" y="-100%" width="300%" height="300%">
+   <feGaussianBlur stdDeviation="5"/>
+  </filter>
+  <path id="tile" d="M-163 -7 -14 -89Q0 -96 14 -89L163 -7Q176 0 163 7L14 89Q0 96 -14 89L-163 7Q-176 0 -163 -7Z"/>
+  <g id="layer">
+   <path d="M-169 0V8Q-169 12 -163 15L-14 97Q0 104 14 97L163 15Q169 12 169 8V0L0 93Z" fill="#184ac3" fill-opacity=".5" stroke="#3877ff"/>
+   <use href="#tile" fill="url(#pane)" stroke="url(#edge)" stroke-width="1.6"/>
+   <use href="#tile" fill="url(#mesh)"/>
+   <use href="#tile" transform="scale(.9)" stroke="#7bbcff" stroke-opacity=".45"/>
+   <path d="m-118 32 104 57q14 7 28 0l109 -60" stroke="#70eeff" stroke-width="3" filter="url(#bloom)"/>
+  </g>
+  <g id="node">
+   <circle r="8" fill="#317bff" filter="url(#bloom)"/>
+   <circle r="5" fill="#103989" stroke="#579dff"/><circle r="2.5" fill="#dcfbff"/>
+  </g>
+  <path id="shield" d="M0 -104Q39 -78 91 -70V-14Q91 61 0 111Q-91 61 -91 -14V-70Q-39 -78 0 -104Z"/>
+  <g id="wires" stroke="#3981ff">
+   <path opacity=".52" d="M305 164 128 66 43 113M0 305 95 253 284 357M46 387 116 348 236 414M0 237 92 186 19 146M120 312 47 272M95 253 95 151 212 86V29"/>
+   <path d="M62 333 151 284 151 142 237 94M0 164 64 199 64 231 196 304 196 346 288 397" stroke-opacity=".75"/>
+   <path d="M100 99 199 154V268M120 213 228 273V370" stroke="#78cdff" stroke-dasharray="3 6" opacity=".8"/>
+   <use href="#node" x="151" y="142"/><use href="#node" x="64" y="231"/><use href="#node" x="196" y="346"/>
+  </g>
+ </defs>
+ <use href="#wires"/><use href="#wires" transform="translate(640 -28) scale(-1 1)"/>
+ <g transform="translate(320 278)">
+  <use href="#tile" transform="scale(1.35)" stroke="#508afe" stroke-dasharray="4 8" opacity=".6"/>
+  <use href="#layer" opacity=".65"/>
+  <use href="#layer" y="-42" opacity=".85"/>
+  <use href="#layer" y="-84"/>
+  <ellipse cy="-53" rx="145" ry="68" fill="url(#pool)"/>
+  <path d="M-169 -84V0M169 -84V0M0 9V100" stroke="#68d5ff" stroke-dasharray="2 4"/>
+  <use href="#node" x="-169" y="-84"/><use href="#node" x="169" y="-84"/><use href="#node" y="9"/>
+ </g>
+ <g transform="translate(320 136) rotate(10) skewY(-12) scale(.91 1)">
+  <use href="#shield" x="-10" y="2" fill="#1339bb" stroke="url(#rim)" stroke-width="3"/>
+  <use href="#shield" fill="url(#glass)" stroke="url(#rim)" stroke-width="4"/>
+  <use href="#shield" transform="scale(.89)" stroke="#b3ecff" stroke-width="1.3"/>
+  <path d="M-79 -60Q-40 -67 0 -91V97Q-79 49 -79 -14Z" fill="#a2edff" opacity=".13"/>
+  <path d="M-40 2 -11 30 43 -30" stroke="#70eaff" stroke-width="16" filter="url(#bloom)"/>
+  <path d="M-40 2 -11 30 43 -30" stroke="white" stroke-width="13" stroke-linecap="round" stroke-linejoin="round"/>
+ </g>
+</svg>

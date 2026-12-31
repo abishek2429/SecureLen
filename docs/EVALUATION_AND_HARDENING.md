@@ -14,7 +14,7 @@ This report records the Prompt 17 security hardening review, end-to-end verifica
 ## End-to-end test coverage
 
 - [test_e2e_hardening.py](../backend/tests/test_e2e_hardening.py) drives a full owner workflow across PostgreSQL and FastAPI: register/login → create project → baseline Python import graph + signed evidence + OSV finding → Red Team request/approve/execute/verify decision → Blue Team elevated `P1` priority → offline remediation guidance (`ai_used: false`) → remediation record → scoped offline fix retest (`VERIFIED_FIXED` + `RESOLVED`, leaving unaffected OSV finding `OPEN`) → authorized sanitized ZAP lab report import (static baseline untouched) → tenant-isolated summary report → hardening `422` checks → foreign-user `404` across every platform surface.
-- [App.test.tsx](../frontend/src/App.test.tsx) verifies the unauthenticated shell (zero demo stats), all six accessible `StateBanner` states (`loading`, `empty`, `unavailable`, `error`, `partial`, `stale`), `DependencyGraph` (`unavailable`, gaps, truncation, real edges), `ReportPanel` (comparison and limitations), and `isSafeGitHubRedirect`.
+- [App.test.tsx](../frontend/src/App.test.tsx) verifies the sign-in shell and password field semantics, repository-wide totals, missing baselines, branch selection for exports, all six accessible `StateBanner` states (`loading`, `empty`, `unavailable`, `error`, `partial`, `stale`), `DependencyGraph` (`unavailable`, gaps, truncation, real edges), `ReportPanel` (comparison and limitations), and `isSafeGitHubRedirect`.
 
 ## Browser journey
 
@@ -31,6 +31,10 @@ SECURELEN_TEST_POSTGRES=1 SECURELEN_TEST_BROWSER=1 \
 ```
 
 Alternatively, provision Playwright's matching Chromium with `uv run --locked --group browser playwright install chromium` from `backend` and omit `SECURELEN_CHROMIUM`. The browser needs its platform libraries. Neither Playwright nor a browser is required by the application. Pytest skips this journey unless both opt-in flags are set. A requested run needs the browser group and a working browser.
+
+### Dashboard usability checks
+
+Prompt 24 extends the same journey with 360 px and 1280 px viewports. It checks for page overflow at multiple points, password visibility, keyboard navigation, mobile menu dismissal, profile feedback, finding filters, detail focus and return, and the branch description on the export button. The import diagram and wide tables can scroll inside their panels. These checks cover Chromium with synthetic records. Screen readers, physical touch devices and other browser engines require separate verification.
 
 ### What a pass establishes
 
