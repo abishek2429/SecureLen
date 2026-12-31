@@ -25,8 +25,8 @@ These are logical responsibilities within a modular monolith. Reuse existing bac
 | blue_team | Coverage-aware [vulnerability lifecycle, deterministic priorities, occurrence-linked remediations, offline OSV linking and one-way DefectDojo export](BLUE_TEAM.md). |
 | intelligence and verification | Offline [remediation playbooks, opt-in grounded AI suggestions behind `IntelligenceProvider` and scoped fix retest verification](REMEDIATION.md). No automatic patching. |
 | tests and benchmarks | Reproduce histories and evaluate actual coverage using the [comparison protocol](PROJECT_SCOPE.md#comparison-protocol). |
-| reporting | Reporting and Notification renders approved records and delivers updates to permitted recipients. |
-| api and frontend | API and Dashboard accept requests and display persisted state. Routes delegate decisions to application services. |
+| reporting | Tenant-isolated JSON report summaries and bounded import-graph reads under `/api/v1/reports`. |
+| api and frontend | Thin FastAPI routes and React 19 dashboard covering auth, projects, GitHub links, sync/scans, findings, Red/Blue reviews, dependency SVG/table, reports, remediation, fix retests and settings. |
 
 Graph construction is currently a separate operator action. It reuses file identities from sync/manifest and cannot publish a trusted scan. Joint graph and assessment publication below is a future workflow.
 

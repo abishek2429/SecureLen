@@ -124,6 +124,16 @@ All endpoints require an active owner bearer session. Live dynamic execution is 
 | GET /api/v1/dynamic/repositories/{repository_id}/assessments | Paginated owner-scoped list of imported dynamic lab reports |
 | GET /api/v1/dynamic/assessments/{assessment_id} | Single sanitized dynamic assessment record with explicit `limitations` |
 
+## Reporting and dependency graph
+
+All endpoints require an active owner bearer session. Foreign, archived and missing resources return `404`.
+
+| Method and path | Response |
+|---|---|
+| GET /api/v1/reports/repositories/{repository_id}/summary | Tenant-isolated JSON report comparing `full` vs `incremental` scan buckets, findings by status/severity (keeping `severity_unknown` separate), branch state contract (`stale` flag), Red Team reviews, remediations, dynamic imports (`live_execution_status: "deferred"`) and explicit `limitations` |
+| GET /api/v1/reports/repositories/{repository_id}/dependencies | Bounded persisted `ImportGraph` nodes and edges for a branch (`branch_id` optional, defaults to default branch). Max 200 nodes / 500 edges with `truncated`, `gaps` and explicit `available: false` reason when unprepared |
+
+
 
 
 
