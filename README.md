@@ -53,7 +53,7 @@ PostgreSQL listens on 127.0.0.1 port 5432 (database securelen, bootstrap user po
 
 ## Deployment rehearsal
 
-Use the [deployment runbook](docs/DEPLOYMENT.md) for isolated setup, migration and recovery. The deployment template now uses its own Compose project and three PostgreSQL roles. Keep the development database separate. The [local checks](docs/DEPLOYMENT.md#1-run-local-checks-first) test a fresh database, restricted API access and restoration without starting the production stack.
+Use the [deployment runbook](docs/DEPLOYMENT.md) for isolated setup, migration and recovery. The deployment template now uses its own Compose project and three PostgreSQL roles. Keep the development database separate. The [local checks](docs/DEPLOYMENT.md#1-run-local-checks-first) test a fresh database, restricted API access and restoration without starting the production stack. After building the images, use the [disposable full-stack rehearsal](docs/DEPLOYMENT.md#disposable-full-stack-rehearsal) to verify proxy routing, scheduled dispatch, queue delivery and recovery together.
 
 ## Checks
 

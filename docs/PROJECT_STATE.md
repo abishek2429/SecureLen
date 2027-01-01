@@ -1,8 +1,8 @@
 # SecureLen project state
 
 - **Deferred** — Prompt 20 live verification is on hold at user request. [Read-only verification](GITHUB_INTEGRATION.md#verify-a-designated-test-installation) is available. The workspace has no configured SecureLen GitHub App, designated test installation or approved HTTPS webhook URL.
-- **Last completed locally** — Prompt 25 checks [local deployment readiness](DEPLOYMENT.md) with separate database roles and disposable recovery tests. Release approval remains open.
-- **Next** — Proposed Prompt 26, a full-stack rehearsal on a disposable host with enough storage for concurrent services. Leave production deployment and live App verification on hold.
+- **Last completed locally** — Prompt 26 exercised the [ten-service rehearsal](DEPLOYMENT.md#disposable-full-stack-rehearsal) locally with shared read-only runtime files. The unchanged release image layout and target host still need verification.
+- **Next** — Proposed Prompt 27, verify browser sessions and proxy behavior over local HTTPS with disposable certificates. Leave production deployment and live App verification on hold.
 - **Outstanding** — Production readiness gates remain open: verify release image provenance and advisories, review Redis 7.4 RSALv2/SSPLv1 licensing, verify target-host DB grants, provision TLS ingress and isolated storage, verify live GitHub App + webhook delivery, automate live scanner execution (Prompts 08/11), add multi-user RBAC (Prompt 12), configure an approved AI provider if desired (Prompt 14), and provision an isolated lab before enabling dynamic execution (Prompt 15).
 
 ## Working foundation
@@ -37,6 +37,8 @@
 
 - 25 pins [deployment inputs](THIRD_PARTY_COMPONENTS.md#deployment-build-inputs), uses a dedicated Compose project and separates administrator, migration and runtime secrets. The setup jobs are explicit. Keep the development database separate and preserve existing volumes. The template starts with external integrations disabled. No application dependency or schema revision changed.
 
+- 26 adds an opt-in Compose exercise for nginx, authentication, the five active worker queues, Beat and recovery. The API has a 150-second startup grace period. Existing readiness and individual probe timeouts still apply.
+
 ## Decisions and blockers
 
 Retain the modular backend and workers. Synchronization cannot certify coverage. Preserve branch-specific trusted state and unassessed findings. See [branch semantics](ARCHITECTURE.md#branch-state-contract) and [MVP priorities](PROJECT_SCOPE.md#delivery-priorities).
@@ -44,6 +46,15 @@ Retain the modular backend and workers. Synchronization cannot certify coverage.
 Live private GitHub and webhook verification requires an authorized App, test repository, secrets and reachable HTTPS ingress. Before operational use require appropriate content licenses, provenance checks, isolated execution with verified quotas and an authorized immutable snapshot resolver. Fixture inputs cannot be used as security policy. Gitleaks reports have partial coverage. Semgrep uses the experimental native CLI. OSV ran with synthetic local data only. Deployment resource limits, distributed storage locking and server license review remain open.
 
 ## Latest local checks
+
+2027-01-01 for Prompt 26.
+
+- `python3 scripts/rehearse_deployment.py --check` validated the standard rehearsal configuration. With 1.2 GB free and Docker VFS copying images per container, the concurrent run used a temporary local override. The backend Dockerfile export supplied shared read-only `/usr` and `/opt` mounts and a reduced image with the same user, working directory and application command. No production mounts or credentials were used. The checked-in script expects complete local images and rejects external storage.
+- The first cold start exhausted the API health retries on two CPUs. With the startup grace period, all ten services ran together. nginx served the dashboard. The API rejected an unknown host and unauthenticated access. Registration, login and a project write passed. Each worker logged completion of its own diagnostic ID. Redis held the blue task across worker downtime. Beat published and the internal worker completed an idle dispatch. During a PostgreSQL outage, liveness returned 200 and readiness returned 503. Readiness and authenticated project retrieval recovered after restart. Both disposable Compose projects and the temporary runtime were removed.
+- From backend, `uv run --locked --group browser pytest -q --tb=short` passed 133 and skipped 90. `SECURELEN_TEST_POSTGRES=1 SECURELEN_TEST_COMPOSE=1 uv run --locked --group browser pytest -q tests/test_deployment.py tests/test_health.py tests/test_security.py tests/test_api.py --tb=short` passed 23 including nine of those skips. The other 81 opt-in tests were outside this run. All 10 frontend tests, lint, build, Ruff checks, lock validation and discovery of 23 skills passed.
+- Some probes timed out during CPU contention. Check startup and ongoing probe latency with complete images on the intended host. HTTPS, external integrations, real assessments, rollback and production deployment remain unverified.
+
+## Previous deployment readiness checks
 
 2027-01-01 for Prompt 25.
 

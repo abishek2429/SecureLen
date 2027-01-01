@@ -100,6 +100,8 @@ services:
     networks: [internal, proxy]
     healthcheck:
       test: ["CMD", "python", "-m", "app.healthcheck", "--ready"]
+      # Allow concurrent cold starts on small hosts. Readiness still gates nginx.
+      start_period: 150s
       interval: 10s
       timeout: 5s
       retries: 6

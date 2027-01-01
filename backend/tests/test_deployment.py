@@ -253,8 +253,46 @@ def test_production_compose():
         )
         for key in ("POSTGRES_MIGRATION_PASSWORD", "POSTGRES_ADMIN_PASSWORD"):
             assert credentials[key] not in settings.values()
-    assert "--ready" in services["api"]["healthcheck"]["test"]
+    probe_settings = services["api"]["healthcheck"]
+    assert "--ready" in probe_settings["test"]
+    assert probe_settings["start_period"] in ("2m30s", "150s")
+    assert probe_settings["timeout"] == "5s"
     for name in ("worker-repositories", "worker-baseline"):
         service = services[name]
         assert service["volumes"][0]["source"] == "syncdata"
         assert service["volumes"][0]["target"] == service["environment"]["SYNC_ROOT"]
+
+
+def test_rehearsal_rejects_unsafe_overrides(tmp_path, monkeypatch):
+    import runpy
+
+    module = runpy.run_path(str(ROOT / "scripts" / "rehearse_deployment.py"))
+    monkeypatch.setenv("COMPOSE_PROJECT_NAME", "securelen-production")
+    monkeypatch.setenv("DOCKER_HOST", "tcp://example.invalid")
+    monkeypatch.setenv("POSTGRES_PASSWORD", secrets.token_hex(32))
+    stack = module["Stack"](tmp_path)
+    assert stack.name.startswith("securelen-rehearsal-")
+    assert stack.env["POSTGRES_PASSWORD"] != os.environ["POSTGRES_PASSWORD"]
+    assert {"COMPOSE_PROJECT_NAME", "DOCKER_HOST"}.isdisjoint(stack.env)
+
+    volume = {"name": stack.name + "_pgdata"}
+    port = {"host_ip": "127.0.0.1"}
+    config = {
+        "name": stack.name,
+        "volumes": {"pgdata": volume},
+        "networks": {},
+        "services": {"frontend": {"ports": [port]}},
+    }
+    monkeypatch.setattr(
+        stack, "run", lambda *args: json.dumps(config) if "config" in args else ""
+    )
+    stack.validate()
+    for resource, key, unsafe in (
+        (port, "host_ip", "0.0.0.0"),
+        (volume, "name", "securelen-production_pgdata"),
+        (volume, "external", True),
+    ):
+        with monkeypatch.context() as patch:
+            patch.setitem(resource, key, unsafe)
+            with pytest.raises(RuntimeError):
+                stack.validate()

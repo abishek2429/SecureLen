@@ -65,7 +65,25 @@ Run the image checks with Docker and OpenSSL before starting any services.
 sh scripts/check-deployment-images.sh
 ```
 
-The script uses the default local tags above. Set `BACKEND_IMAGE` and `FRONTEND_IMAGE` for other tags. It starts each image separately with no external network, a read-only root filesystem, fresh credentials and disposable storage. It checks non-root execution, Alembic discovery, private snapshot storage, liveness, host rejection, readiness failure without dependencies, static delivery and nginx query redaction. The next rehearsal checks the connected services.
+The script uses the default local tags above. Set `BACKEND_IMAGE` and `FRONTEND_IMAGE` for other tags. It starts each image separately with no external network, a read-only root filesystem, fresh credentials and disposable storage. It checks non-root execution, Alembic discovery, private snapshot storage, liveness, host rejection, readiness failure without dependencies, static delivery and nginx query redaction. The full-stack rehearsal below checks the connected services.
+
+### Disposable full-stack rehearsal
+
+Use a trusted local Docker default context with Compose 2.24.4 or later (for `!override`), Python 3.12 and sufficient space for ten concurrent services. Build the two local tags above first. Fetch the pinned database and broker images once if missing. The checks themselves never pull or build. Use a local disposable host with no untrusted clients on the loopback interface. The optional integrations stay disabled.
+
+```sh
+securelen_compose pull postgres redis
+python3 scripts/rehearse_deployment.py --check
+python3 scripts/rehearse_deployment.py
+```
+
+The script ignores the operator env file and application settings. It selects the local default Docker context, generates fresh credentials and prints a random `securelen-rehearsal-…` project name. The configuration check rejects external volumes, bind mounts and additional published ports. The full run uses an ephemeral loopback port for nginx. It creates a fresh database and runs both setup jobs before starting the services.
+
+- Request the dashboard and API through nginx. Check the unapproved host and anonymous project request are rejected, then register, sign in and create a disposable project. Only synthetic credentials cross this loopback HTTP connection. Checking cookie flags here does not verify HTTPS browser behavior.
+- Stop the blue worker and publish a uniquely identified diagnostic to each configured worker queue. Verify one pending blue task in Redis. Restart the worker and match the task IDs to successful completion in each worker's logs. Check Beat publishing and completion of the scheduled dispatcher on an empty database of webhook events. No webhook delivery or external repository access occurs.
+- Stop PostgreSQL, require liveness 200 and readiness 503, then restart it. Require readiness 200 and the same authenticated project. This tests reconnection and retained data. Test backup recovery separately below.
+
+Normal exit and handled failures remove only the random rehearsal project's containers, networks and volumes. If interrupted, inspect the printed project with `docker compose ls -a` and Docker's `com.docker.compose.project` label before cleanup. Never run a volume cleanup against a persistent project. Keep diagnostics private. A failure leaves the corresponding release check open.
 
 ## 4. Rehearse startup on an authorized isolated host
 
@@ -81,7 +99,7 @@ curl -fsS -H 'Host: securelen.example.org' http://127.0.0.1:8080/api/v1/health/l
 curl -fsS -H 'Host: securelen.example.org' http://127.0.0.1:8080/api/v1/health/ready
 ```
 
-Only the frontend publishes a loopback port. The UI needs HTTPS ingress for secure session cookies. The API container runs `python -m app.healthcheck --ready` against loopback with the first allowed host. Readiness checks the authentication table and Redis. Plain `python -m app.healthcheck` checks process liveness only. Neither checks worker delivery or migration head. Verify `securelen.internal`, `securelen.repositories`, `securelen.baseline`, `securelen.red` and `securelen.blue` separately and run one Beat scheduler.
+Only the frontend publishes a loopback port. The UI needs HTTPS ingress for secure session cookies. On cold starts, the API health check allows 150 seconds for concurrent application and worker imports. A successful probe can admit traffic immediately. The per-probe timeout remains five seconds, and nginx waits for readiness. The API container runs `python -m app.healthcheck --ready` against loopback with the first allowed host. Readiness checks the authentication table and Redis. Plain `python -m app.healthcheck` checks process liveness only. Neither checks worker delivery or migration head. Verify `securelen.internal`, `securelen.repositories`, `securelen.baseline`, `securelen.red` and `securelen.blue` separately and run one Beat scheduler.
 
 The API and workers have internal networks only. The repository and baseline workers share a private POSIX volume at `/var/lib/securelen/sync`. A fresh volume inherits the image directory's ownership and mode 0700. Verify UID, mode, quota and flock semantics before use. The path must be outside the application tree. No untrusted processing is authorized by this template. A Docker container alone is insufficient isolation.
 
