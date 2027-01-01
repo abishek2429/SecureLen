@@ -1,4 +1,5 @@
 import logging
+import re
 from pathlib import Path
 from typing import Literal
 
@@ -8,7 +9,9 @@ from pydantic_settings import BaseSettings, SettingsConfigDict
 
 class Settings(BaseSettings):
     model_config = SettingsConfigDict(
-        env_file=Path(__file__).resolve().parents[2] / ".env", extra="ignore"
+        env_file=Path(__file__).resolve().parents[2] / ".env",
+        extra="ignore",
+        hide_input_in_errors=True,
     )
     environment: Literal["development", "production"] = "development"
     docs_enabled: bool | None = None
@@ -43,6 +46,15 @@ class Settings(BaseSettings):
 
     @model_validator(mode="after")
     def validate_origins(self):
+        if self.environment == "production":
+            if not self.allowed_hosts or not self.origins:
+                raise ValueError("Production requires explicit hosts and origins")
+            for host in self.allowed_hosts:
+                if len(host) > 253 or any(
+                    not re.fullmatch(r"[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?", part)
+                    for part in host.split(".")
+                ):
+                    raise ValueError("Use lowercase hostnames without ports")
         if any("*" in host for host in self.allowed_hosts):
             raise ValueError("Explicit hosts required")
         for origin in self.origins:

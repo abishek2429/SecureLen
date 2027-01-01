@@ -51,6 +51,10 @@ docker compose ps
 
 PostgreSQL listens on 127.0.0.1 port 5432 (database securelen, bootstrap user postgres). Redis uses 127.0.0.1 port 6379. Down preserves the PostgreSQL volume. Editing .env cannot rotate an initialized database password.
 
+## Deployment rehearsal
+
+Use the [deployment runbook](docs/DEPLOYMENT.md) for isolated setup, migration and recovery. The deployment template now uses its own Compose project and three PostgreSQL roles. Keep the development database separate. The [local checks](docs/DEPLOYMENT.md#1-run-local-checks-first) test a fresh database, restricted API access and restoration without starting the production stack.
+
 ## Checks
 
 ```sh

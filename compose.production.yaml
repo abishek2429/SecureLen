@@ -1,44 +1,63 @@
-# Deployment template (NOT production-ready until checklist in docs/DEPLOYMENT.md is met).
-# - Pin all image tags by reviewed SHA-256 digest before release.
-# - Review Redis 7.4 RSALv2/SSPLv1 license obligations before redistribution.
-# - Provision restricted DB roles, TLS ingress, private SYNC_ROOT volume and secrets externally.
+# Dedicated project and volumes. See docs/DEPLOYMENT.md before first use.
+name: securelen-production
 
-x-backend-env: &backend-env
+x-database: &database
   ENVIRONMENT: production
   POSTGRES_HOST: postgres
   POSTGRES_PORT: "5432"
   POSTGRES_DB: securelen
-  POSTGRES_USER: ${POSTGRES_USER:-postgres}
-  POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD}
+  ALLOWED_HOSTS: ${ALLOWED_HOSTS:?Set ALLOWED_HOSTS JSON array}
+  ORIGINS: ${ORIGINS:?Set ORIGINS JSON array}
+
+x-runtime: &runtime
+  <<: *database
+  POSTGRES_USER: securelen_runtime
+  POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Set the runtime password}
   REDIS_HOST: redis
   REDIS_PORT: "6379"
   REDIS_PASSWORD: ${REDIS_PASSWORD:?Set REDIS_PASSWORD}
-  ALLOWED_HOSTS: ${ALLOWED_HOSTS:?Set ALLOWED_HOSTS JSON array}
-  ORIGINS: ${ORIGINS:?Set ORIGINS JSON array}
   LOG_LEVEL: ${LOG_LEVEL:-INFO}
-  GITHUB_ENABLED: ${GITHUB_ENABLED:-false}
-  ASSESSMENT_CONTINUOUS: ${ASSESSMENT_CONTINUOUS:-false}
-  RED_TEAM_ENABLED: ${RED_TEAM_ENABLED:-false}
-  AI_REMEDIATION_ENABLED: ${AI_REMEDIATION_ENABLED:-false}
-  DYNAMIC_IMPORT_ENABLED: ${DYNAMIC_IMPORT_ENABLED:-false}
+  # Optional providers need their own reviewed secrets, volumes and egress policy.
+  GITHUB_ENABLED: "false"
+  ASSESSMENT_CONTINUOUS: "false"
+  RED_TEAM_ENABLED: "false"
+  AI_REMEDIATION_ENABLED: "false"
+  DYNAMIC_IMPORT_ENABLED: "false"
+
+x-backend: &backend
+  image: ${COMPOSE_PROJECT_NAME}-backend:local
+  pull_policy: never
+  read_only: true
+  tmpfs: ["/tmp"]
+  cap_drop: [ALL]
+  security_opt: ["no-new-privileges:true"]
+  networks: [internal]
+
+x-worker: &worker
+  <<: *backend
+  restart: unless-stopped
+  environment: *runtime
+  depends_on:
+    postgres: { condition: service_healthy }
+    redis: { condition: service_healthy }
 
 services:
   postgres:
-    image: postgres:17-alpine
+    image: postgres:17-alpine@sha256:84962f84a57fd2e6333de040999ad81cb6497e10bbf428579955fec06c5db325
     restart: unless-stopped
     environment:
       POSTGRES_DB: securelen
-      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD}
+      POSTGRES_PASSWORD: ${POSTGRES_ADMIN_PASSWORD:?Set a separate bootstrap password}
     volumes: ["pgdata:/var/lib/postgresql/data"]
     networks: [internal]
     healthcheck:
-      test: ["CMD", "pg_isready", "-U", "postgres", "-d", "securelen"]
+      test: ["CMD", "pg_isready", "-h", "127.0.0.1", "-U", "postgres", "-d", "securelen"]
       interval: 5s
       timeout: 3s
       retries: 15
 
   redis:
-    image: redis:7-alpine
+    image: redis:7-alpine@sha256:7f7d30b7fdd09467bac58198a1f166dd69789d348d4fe859cccb20e0cf287fbe
     restart: unless-stopped
     environment:
       REDIS_PASSWORD: ${REDIS_PASSWORD:?Set REDIS_PASSWORD}
@@ -51,123 +70,88 @@ services:
       timeout: 3s
       retries: 15
 
-  api:
-    build:
-      context: ./backend
-    restart: unless-stopped
-    read_only: true
-    tmpfs: ["/tmp"]
-    security_opt: ["no-new-privileges:true"]
-    environment: *backend-env
+  bootstrap:
+    <<: *backend
+    profiles: [setup]
+    command: ["python", "deploy.py", "bootstrap"]
+    environment:
+      <<: *database
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: ${POSTGRES_ADMIN_PASSWORD:?Set a separate bootstrap password}
+      POSTGRES_RUNTIME_PASSWORD: ${POSTGRES_PASSWORD:?Set the runtime password}
+      POSTGRES_MIGRATION_PASSWORD: ${POSTGRES_MIGRATION_PASSWORD:?Set the migration password}
     depends_on:
       postgres: { condition: service_healthy }
-      redis: { condition: service_healthy }
-    networks: [internal, edge]
+
+  migrate:
+    <<: *backend
+    profiles: [setup]
+    command: ["python", "deploy.py", "migrate"]
+    environment:
+      <<: *database
+      POSTGRES_USER: securelen_migrator
+      POSTGRES_PASSWORD: ${POSTGRES_MIGRATION_PASSWORD:?Set the migration password}
+    depends_on:
+      postgres: { condition: service_healthy }
+
+  api:
+    <<: *worker
+    build: ./backend
+    networks: [internal, proxy]
     healthcheck:
-      test: ["CMD", "python", "-m", "app.healthcheck"]
+      test: ["CMD", "python", "-m", "app.healthcheck", "--ready"]
       interval: 10s
-      timeout: 3s
+      timeout: 5s
       retries: 6
 
   worker-internal:
-    build:
-      context: ./backend
-    restart: unless-stopped
-    read_only: true
-    tmpfs: ["/tmp"]
-    security_opt: ["no-new-privileges:true"]
+    <<: *worker
     command: ["celery", "-A", "app.worker:worker", "worker", "--loglevel=INFO", "--concurrency=2", "-Q", "securelen.internal"]
-    environment: *backend-env
-    depends_on:
-      postgres: { condition: service_healthy }
-      redis: { condition: service_healthy }
-    networks: [internal]
 
   worker-repositories:
-    build:
-      context: ./backend
-    restart: unless-stopped
-    read_only: true
-    tmpfs: ["/tmp"]
-    security_opt: ["no-new-privileges:true"]
+    <<: *worker
     command: ["celery", "-A", "app.worker:worker", "worker", "--loglevel=INFO", "--concurrency=1", "-Q", "securelen.repositories"]
     environment:
-      <<: *backend-env
+      <<: *runtime
       SYNC_ROOT: /var/lib/securelen/sync
     volumes: ["syncdata:/var/lib/securelen/sync"]
-    depends_on:
-      postgres: { condition: service_healthy }
-      redis: { condition: service_healthy }
-    networks: [internal]
 
   worker-baseline:
-    build:
-      context: ./backend
-    restart: unless-stopped
-    read_only: true
-    tmpfs: ["/tmp"]
-    security_opt: ["no-new-privileges:true"]
+    <<: *worker
     command: ["celery", "-A", "app.worker:worker", "worker", "--loglevel=INFO", "--concurrency=1", "-Q", "securelen.baseline"]
-    environment: *backend-env
-    depends_on:
-      postgres: { condition: service_healthy }
-      redis: { condition: service_healthy }
-    networks: [internal]
+    environment:
+      <<: *runtime
+      SYNC_ROOT: /var/lib/securelen/sync
+    volumes: ["syncdata:/var/lib/securelen/sync"]
 
   worker-red:
-    build:
-      context: ./backend
-    restart: unless-stopped
-    read_only: true
-    tmpfs: ["/tmp"]
-    security_opt: ["no-new-privileges:true"]
+    <<: *worker
     command: ["celery", "-A", "app.worker:worker", "worker", "--loglevel=INFO", "--concurrency=1", "-Q", "securelen.red"]
-    environment: *backend-env
-    depends_on:
-      postgres: { condition: service_healthy }
-      redis: { condition: service_healthy }
-    networks: [internal]
 
   worker-blue:
-    build:
-      context: ./backend
-    restart: unless-stopped
-    read_only: true
-    tmpfs: ["/tmp"]
-    security_opt: ["no-new-privileges:true"]
+    <<: *worker
     command: ["celery", "-A", "app.worker:worker", "worker", "--loglevel=INFO", "--concurrency=1", "-Q", "securelen.blue"]
-    environment: *backend-env
-    depends_on:
-      postgres: { condition: service_healthy }
-      redis: { condition: service_healthy }
-    networks: [internal]
 
   beat:
-    build:
-      context: ./backend
+    <<: *worker
+    command: ["celery", "-A", "app.worker:worker", "beat", "--loglevel=INFO", "--schedule=/tmp/celerybeat-schedule"]
+
+  frontend:
+    build: ./frontend
     restart: unless-stopped
     read_only: true
     tmpfs: ["/tmp"]
-    security_opt: ["no-new-privileges:true"]
-    command: ["celery", "-A", "app.worker:worker", "beat", "--loglevel=INFO", "--schedule=/tmp/celerybeat-schedule"]
-    environment: *backend-env
-    depends_on:
-      postgres: { condition: service_healthy }
-      redis: { condition: service_healthy }
-    networks: [internal]
-
-  frontend:
-    build:
-      context: ./frontend
-    restart: unless-stopped
+    cap_drop: [ALL]
     security_opt: ["no-new-privileges:true"]
     ports: ["127.0.0.1:8080:8080"]
     depends_on:
       api: { condition: service_healthy }
-    networks: [edge]
+    networks: [edge, proxy]
 
 networks:
   internal:
+    internal: true
+  proxy:
     internal: true
   edge:
 

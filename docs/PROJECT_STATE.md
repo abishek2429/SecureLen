@@ -1,9 +1,9 @@
 # SecureLen project state
 
 - **Deferred** — Prompt 20 live verification is on hold at user request. [Read-only verification](GITHUB_INTEGRATION.md#verify-a-designated-test-installation) is available. The workspace has no configured SecureLen GitHub App, designated test installation or approved HTTPS webhook URL.
-- **Last completed locally** — Prompt 24 improves [dashboard usability and accessibility](USER_GUIDE.md#navigating-the-workspace) and checks the responsive journey in Chromium.
-- **Next** — Proposed Prompt 25, local [deployment readiness](DEPLOYMENT.md) checks. Leave production deployment and live App verification on hold.
-- **Outstanding** — Production readiness gates remain open: pin container base images by digest, review Redis 7.4 RSALv2/SSPLv1 licensing, provision restricted DB roles/TLS ingress/isolated sandbox volume, verify live GitHub App + webhook delivery, automate live scanner execution (Prompts 08/11), add multi-user RBAC (Prompt 12), configure an approved AI provider if desired (Prompt 14), and provision an isolated lab before enabling dynamic execution (Prompt 15).
+- **Last completed locally** — Prompt 25 checks [local deployment readiness](DEPLOYMENT.md) with separate database roles and disposable recovery tests. Release approval remains open.
+- **Next** — Proposed Prompt 26, a full-stack rehearsal on a disposable host with enough storage for concurrent services. Leave production deployment and live App verification on hold.
+- **Outstanding** — Production readiness gates remain open: verify release image provenance and advisories, review Redis 7.4 RSALv2/SSPLv1 licensing, verify target-host DB grants, provision TLS ingress and isolated storage, verify live GitHub App + webhook delivery, automate live scanner execution (Prompts 08/11), add multi-user RBAC (Prompt 12), configure an approved AI provider if desired (Prompt 14), and provision an isolated lab before enabling dynamic execution (Prompt 15).
 
 ## Working foundation
 
@@ -35,6 +35,8 @@
 
 - 24 uses existing React, Tailwind, native controls, local SVG artwork and Playwright. The dashboard uses report totals, separates branch revisions and ties DefectDojo exports to the selected monitored branch. Findings filtering covers loaded rows. No API, dependency, environment or migration changes.
 
+- 25 pins [deployment inputs](THIRD_PARTY_COMPONENTS.md#deployment-build-inputs), uses a dedicated Compose project and separates administrator, migration and runtime secrets. The setup jobs are explicit. Keep the development database separate and preserve existing volumes. The template starts with external integrations disabled. No application dependency or schema revision changed.
+
 ## Decisions and blockers
 
 Retain the modular backend and workers. Synchronization cannot certify coverage. Preserve branch-specific trusted state and unassessed findings. See [branch semantics](ARCHITECTURE.md#branch-state-contract) and [MVP priorities](PROJECT_SCOPE.md#delivery-priorities).
@@ -42,6 +44,15 @@ Retain the modular backend and workers. Synchronization cannot certify coverage.
 Live private GitHub and webhook verification requires an authorized App, test repository, secrets and reachable HTTPS ingress. Before operational use require appropriate content licenses, provenance checks, isolated execution with verified quotas and an authorized immutable snapshot resolver. Fixture inputs cannot be used as security policy. Gitleaks reports have partial coverage. Semgrep uses the experimental native CLI. OSV ran with synthetic local data only. Deployment resource limits, distributed storage locking and server license review remain open.
 
 ## Latest local checks
+
+2027-01-01 for Prompt 25.
+
+- From backend, `SECURELEN_TEST_POSTGRES=1 SECURELEN_TEST_COMPOSE=1 uv run --locked --group browser pytest -q tests/test_deployment.py tests/test_health.py tests/test_security.py tests/test_api.py --tb=short` passed all 22 cases. The initial restore rehearsal exposed database-level temporary table rights. Reapplying the ACL on the fresh destination passed the negative tests. The run exercised production cookies, API writes, worker delivery, migration replay, dump and restore with disposable PostgreSQL and Redis.
+- `uv run --locked --group browser pytest -q --tb=short` passed 132 and skipped 90 opt-in tests. Nine of those skipped tests passed separately in the focused run. The other 81 opt-in tests were outside this run. All 10 frontend tests passed. Frontend lint and build, Ruff lint and formatting, lock check, development and deployment Compose rendering, 23 skills and CycloneDX generation (261 lockfile components) passed.
+- Built both Docker images with a temporary CA bundle after npm rejected the build network's certificate chain. The first backend image failed Alembic discovery as a non-root user. Removing build-only metadata fixed it. Both final images passed `sh scripts/check-deployment-images.sh` with local tag overrides, including nginx query redaction and API readiness failure with dependencies absent.
+- Docker's VFS storage driver left only 128 MB free during the backend image check. Images ran separately. The simultaneous Compose stack, TLS ingress, target storage quotas, worker recovery, live GitHub and production deployment remain unverified. See [release gates](DEPLOYMENT.md#6-release-gates).
+
+## Previous dashboard checks
 
 2026-12-31 for Prompt 24.
 

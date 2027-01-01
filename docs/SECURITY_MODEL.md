@@ -2,6 +2,8 @@
 
 Local development assumes a trusted workstation and Docker operator. Compose publishes only loopback ports. Local administrators can inspect container credentials. Keep environment files private and use separate disposable passwords. PostgreSQL initialization credentials are privileged and apply on first volume creation. Provision restricted application roles before connecting services. Redis is disposable. Phase 3 protects user resources with server-backed sessions. Public authentication and health routes require deployment controls before public exposure. See [API design](API_DESIGN.md).
 
+The [deployment template](DEPLOYMENT.md) separates first-time role creation, migrations and runtime access. The API, workers and scheduler share a non-owner role with read, insert and update grants on mapped tables. Audit events are append-only for that role. The database enforces service-level restrictions and the API enforces per-owner access. Keep production credentials separate from development, and verify the restored database ACLs before cutover. The bundled proxy disables raw access and request error logs. A trusted ingress still needs redaction and client-specific throttling.
+
 ## Requirements before repository intake
 
 - Authenticate callers, verify repository grants and webhook signatures, reject replays and recheck access when queued work begins. Scope tokens to the required repository and operation.

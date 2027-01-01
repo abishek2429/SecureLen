@@ -1,0 +1,14 @@
+**
+!package.json
+!package-lock.json
+!biome.json
+!index.html
+!tsconfig.json
+!vite.config.ts
+!nginx.conf
+!src/
+!src/**
+**/*.test.*
+**/.env*
+**/*.key
+**/*.pem

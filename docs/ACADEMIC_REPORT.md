@@ -77,4 +77,4 @@ The [performance evaluation](PERFORMANCE_EVALUATION.md) expands the experiment t
 - **No live scanner speedup or recall claim**: The Prompt 17 benchmark evaluates scope selection only; live Semgrep, Gitleaks and OSV-Scanner execution on connected repositories was not performed.
 - **Static import graph limits**: Import edges capture syntactic file dependencies only, not runtime calls, reflection, dynamic imports or data flow.
 - **Single-process warm measurement**: Benchmark timings exclude Git network I/O, worker queueing, container startup and large-repository scaling.
-- **External trust assumptions**: Live GitHub App integration, production scanner sandboxing, multi-user RBAC, dynamic lab isolation, distributed storage locking, restricted DB roles and Redis 7.4 licensing remain open prior to production deployment.
+- **External trust assumptions**: Live GitHub App integration, production scanner sandboxing, multi-user RBAC, dynamic lab isolation, distributed storage locking, target-host DB privilege verification and Redis 7.4 licensing remain open prior to production deployment.

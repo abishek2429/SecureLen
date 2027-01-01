@@ -79,3 +79,7 @@ Reuse the fixed-origin HTTPX client, App JWT authentication and SQLAlchemy owner
 ## Browser verification
 
 Use [Playwright for Python](https://playwright.dev/python/docs/intro) in the optional test group. It reuses the pytest fixtures and supports role-based locators, OAuth interception and download checks. [Selenium](https://www.selenium.dev/documentation/webdriver/) also supports Chromium, but would require different driver and interception setup. Vitest remains useful for fast component checks. The browser journey exercises actual cookies, redirects and events across the API boundary. Keep the [test dependency](THIRD_PARTY_COMPONENTS.md#browser-test-tools) out of runtime builds. Recheck the browser and bindings together on upgrades and restore the previous lock and browser pair if compatibility regresses.
+
+## Local deployment rehearsal · Prompt 25
+
+Reuse Docker Compose profiles, libpq SCRAM password generation through the locked psycopg package, Alembic and PostgreSQL's native grant, dump and restore tools. This keeps bootstrap and migration credentials out of application processes without adding another service. The [deployment build inputs](THIRD_PARTY_COMPONENTS.md#deployment-build-inputs) record image provenance limits. Preserve existing data and credentials when evaluating an upgrade. The new first-run bootstrap is for a dedicated fresh database.

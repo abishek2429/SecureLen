@@ -53,6 +53,7 @@ def database():
             else:
                 pytest.fail("PostgreSQL did not start")
             cfg = Config(str(Path(__file__).resolve().parents[1] / "alembic.ini"))
+            cfg.attributes["container_id"] = cid
             command.upgrade(cfg, "head")
             yield cfg
         finally:
