@@ -18,7 +18,7 @@ from sqlalchemy.orm import Session
 from app import accounts, projects
 from app import schemas as s
 from app.database import session
-from app.infrastructure import allowed, check_dependencies
+from app.infrastructure import check_dependencies, retry_after
 from app.models import User
 
 
@@ -63,10 +63,11 @@ def guard(
     origin = request.headers.get("origin")
     if x_securelen != "1" or (origin is not None and origin not in cfg.origins):
         raise HTTPException(403)
-    if not allowed(
+    delay = retry_after(
         request.client.host if request.client else "unknown", cfg.auth_limit
-    ):
-        raise HTTPException(429)
+    )
+    if delay:
+        raise HTTPException(429, headers={"Retry-After": str(delay)})
 
 
 def set_session(request, response, issued):

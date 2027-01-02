@@ -5,7 +5,10 @@ import { credentials, endSession, install, sessionGeneration } from "./session";
 const initial = { session_id: "session-a", access_token: "first" };
 const rotated = { ...initial, access_token: "second" };
 const denied = () =>
-	Response.json({ code: "unauthorized", message: "Denied" }, { status: 401 });
+	Response.json(
+		{ code: "unauthorized", message: "Denied" },
+		{ status: 401, headers: { "WWW-Authenticate": "Bearer" } },
+	);
 
 afterEach(() => {
 	const current = credentials();

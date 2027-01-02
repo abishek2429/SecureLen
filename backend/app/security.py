@@ -27,13 +27,16 @@ ERRORS = {
     409: ("conflict", "Duplicate or conflicting record"),
     413: ("too_large", "Request too large"),
     422: ("invalid_input", "Request validation failed"),
-    429: ("rate_limited", "Too many authentication requests"),
+    429: ("rate_limited", "Too many requests"),
     500: ("internal_error", "Unexpected server error"),
     503: ("unavailable", "Service temporarily unavailable"),
 }
 
 
 def error(request, status, headers=None):
+    if status == 429:
+        # Other local limits use the same one-minute window.
+        headers = {"Retry-After": "60", **(headers or {})}
     code, message = ERRORS.get(status, ("request_failed", "Request failed"))
     return JSONResponse(
         {"code": code, "message": message, "request_id": request.state.request_id},

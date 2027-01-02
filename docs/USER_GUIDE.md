@@ -8,6 +8,13 @@ Use the sidebar to select a project, repository and view. On a narrow screen, **
 
 Use the same address in every tab. Active tabs in the same browser profile share sign-out. Signing in to a different account clears the previous workspace in other active tabs. Save in-progress edits before switching accounts. If a tab was suspended or your browser lacks cross-tab support, reload it to check the current session.
 
+## Recovering from an interruption
+
+- If the dashboard reports a rate limit, wait for the retry control to become available. Choose **Retry session check** if sign-in status is unclear. A lost refresh response may require signing in again.
+- Retry a failed list or repository read in place. **Stale** means the displayed data comes from an earlier successful read. Refresh it before making decisions. Profile and project drafts stay in memory during retries. Reloading, signing out or switching accounts clears them.
+- If a save is unconfirmed, check its result before submitting again. **Check projects** reads the latest 100 active projects. A matching name alone cannot prove which request created the project. **Check saved profile** displays the name on the server and keeps your draft. **Check finding** reloads the finding while preserving your rationale or remediation text in the open panel. Closing the panel discards the draft. For other actions inspect the relevant status or history first.
+- If sign-out is unconfirmed, stay at the browser and retry sign-out once service returns.
+
 ## User journey
 
 1. **Create an account and sign in**: Open the web console (`http://localhost:5173` locally or the configured HTTPS origin behind production ingress). Register with a 12+ character password and sign in. Access tokens stay in memory only; refresh uses an HttpOnly SameSite=Strict cookie.

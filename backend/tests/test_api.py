@@ -143,9 +143,14 @@ async def test_projects(client):
 async def test_health_and_rate(client, services, monkeypatch):
     assert (await client.get(root + "/health/ready")).status_code == 200
     assert services.ping()
-    services.set("securelen:auth:127.0.0.1", 100, ex=60)
+    services.set("securelen:auth:127.0.0.1", 100, ex=23)
     try:
-        assert (await client.post(auth + "/refresh")).status_code == 429
+        result = await client.post(
+            auth + "/refresh", headers={"Origin": "http://localhost:5173"}
+        )
+        assert result.status_code == 429
+        assert 1 <= int(result.headers["retry-after"]) <= 23
+        assert "Retry-After" in result.headers["access-control-expose-headers"]
     finally:
         services.delete("securelen:auth:127.0.0.1")
 
@@ -158,7 +163,7 @@ async def test_health_and_rate(client, services, monkeypatch):
 
 
 def test_worker(services):
-    from app.worker import worker
+    from app.worker import create_worker
 
     with subprocess.Popen(
         [
@@ -176,7 +181,10 @@ def test_worker(services):
         ]
     ) as process:
         try:
-            worker.tasks["securelen.diagnostic"].delay()
+            # A previous test module may have imported the global worker with
+            # a disposable broker that has since been torn down.
+            with create_worker() as producer:
+                producer.tasks["securelen.diagnostic"].delay()
             for _ in range(80):
                 if services.get("securelen:diagnostic") == b"ok":
                     return

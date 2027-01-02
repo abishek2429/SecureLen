@@ -27,6 +27,8 @@ export class ApiError extends Error {
 		code: string,
 		message: string,
 		requestId?: string,
+		readonly retryAt?: number,
+		readonly uncertain = false,
 	) {
 		super(message);
 		this.name = "ApiError";
@@ -398,38 +400,116 @@ export function isSafeGitHubRedirect(raw: string): boolean {
 	}
 }
 
-async function parseError(response: Response): Promise<ApiError> {
+function retryTime(value: string | null): number | undefined {
+	if (!value) return;
+	const now = Date.now();
+	const until = /^\d+$/.test(value)
+		? now + Number(value) * 1000
+		: value.endsWith(" GMT")
+			? Date.parse(value)
+			: NaN;
+	if (until > now && until - now <= 86400000) return until;
+}
+
+function interruption(status: number, write: boolean, response?: Response) {
+	const retryAt = retryTime(response?.headers.get("Retry-After") ?? null);
+	const uncertain = write && status !== 429;
+	const reason =
+		status === 429
+			? "Too many requests."
+			: status === 408
+				? "The request timed out."
+				: status === 0
+					? "Connection interrupted."
+					: "Service temporarily unavailable.";
+	const delay = retryAt
+		? Math.max(1, Math.ceil((retryAt - Date.now()) / 1000))
+		: null;
+	const guidance = delay
+		? `Try again in ${delay} second${delay === 1 ? "" : "s"}.`
+		: "Try again later.";
+	return new ApiError(
+		status,
+		status === 429 ? "rate_limited" : "unavailable",
+		uncertain
+			? `${reason} The change may have been saved. Check its status before submitting again.`
+			: `${reason} ${guidance}`,
+		response?.headers.get("X-Request-ID") ?? undefined,
+		retryAt,
+		uncertain,
+	);
+}
+
+async function send(path: string, options: RequestInit, write: boolean) {
+	let res: Response;
 	try {
-		const body = (await response.json()) as Partial<ApiErrorShape>;
-		return new ApiError(
-			response.status,
-			body.code || "request_failed",
-			body.message || `Request failed (${response.status})`,
-			body.request_id,
-		);
-	} catch {
-		return new ApiError(
-			response.status,
-			"request_failed",
-			`Request failed (${response.status})`,
+		res = await fetch(`${API_BASE}${path}`, {
+			...options,
+			credentials: "include",
+			redirect: "error",
+			signal: AbortSignal.timeout(20000),
+		});
+	} catch (error) {
+		throw interruption(
+			error instanceof Error && error.name === "TimeoutError" ? 408 : 0,
+			write,
 		);
 	}
+	if (res.status === 408 || res.status === 429 || res.status >= 500)
+		throw interruption(res.status, write, res);
+	return res;
 }
+
+async function readJson<T>(response: Response, write: boolean): Promise<T> {
+	try {
+		const data = await response.json();
+		if (data === null || typeof data !== "object") throw new Error();
+		return data;
+	} catch {
+		throw interruption(0, write);
+	}
+}
+
+async function parseError(response: Response): Promise<ApiError> {
+	const body: Partial<ApiErrorShape> | null = await response
+		.json()
+		.catch(() => null);
+	return new ApiError(
+		response.status,
+		typeof body?.code === "string" ? body.code : "request_failed",
+		typeof body?.message === "string" ? body.message : "Request failed",
+		body?.request_id,
+	);
+}
+
+// Concurrent reads that hit an expired bearer must respect the same cooldown.
+const renewalLimits = new WeakMap<Credentials, ApiError>();
 
 async function rotate(previous: Credentials | null): Promise<boolean> {
 	const headers = new Headers({ "X-SecureLen": "1" });
 	if (previous) headers.set("X-SecureLen-Session", previous.session_id);
-	const res = await fetch(`${API_BASE}/auth/refresh`, {
-		method: "POST",
-		credentials: "include",
-		headers,
+	const limit = previous && renewalLimits.get(previous);
+	if (limit?.retryAt && limit.retryAt > Date.now()) throw limit;
+	const res = await send(
+		"/auth/refresh",
+		{ method: "POST", headers },
+		false,
+	).catch((error) => {
+		if (previous && error instanceof ApiError && error.retryAt)
+			renewalLimits.set(previous, error);
+		throw error;
 	});
-	if (res.status === 401 && previous) endSession(previous.session_id);
-	if (!res.ok) return false;
-	const next: Credentials = await res.json();
+	if (res.status === 401 && res.headers.get("WWW-Authenticate") === "Bearer") {
+		const denied = await parseError(res);
+		if (denied.code !== "unauthorized") throw denied;
+		if (previous) endSession(previous.session_id);
+		return false;
+	}
+	if (!res.ok) throw await parseError(res);
+	const next = await readJson<Credentials>(res, false);
+	if (!next?.session_id || !next.access_token) throw interruption(0, false);
 	if (
 		credentials() !== previous ||
-		!next.session_id ||
 		(previous && previous.session_id !== next.session_id)
 	)
 		return false;
@@ -461,18 +541,22 @@ async function request<T>(
 		headers.set("Authorization", `Bearer ${sent.access_token}`);
 	}
 
-	const res = await fetch(`${API_BASE}${path}`, {
-		...options,
-		headers,
-		credentials: "include",
-	});
+	const write = Boolean(options.method && options.method !== "GET");
+	const res = await send(path, { ...options, headers }, write);
 
-	if (res.status === 401 && sent && options.retry !== false) {
+	if (
+		res.status === 401 &&
+		sent &&
+		options.retry !== false &&
+		res.headers.get("WWW-Authenticate") === "Bearer"
+	) {
+		const denied = await parseError(res);
+		if (denied.code !== "unauthorized") throw denied;
 		// Keep the lock through the retry. Another rotation invalidates this bearer.
 		return withSessionLock(async () => {
 			const active = credentials();
-			if (active?.session_id !== sent.session_id) throw await parseError(res);
-			if (active === sent && !(await rotate(sent))) throw await parseError(res);
+			if (active?.session_id !== sent.session_id) throw denied;
+			if (active === sent && !(await rotate(sent))) throw denied;
 			return request<T>(path, { ...options, retry: false });
 		});
 	}
@@ -482,10 +566,13 @@ async function request<T>(
 	if (!res.ok) {
 		throw await parseError(res);
 	}
-	if (res.status === 204) {
+	if (
+		res.status === 204 &&
+		(options.method === "DELETE" || path === "/auth/logout")
+	) {
 		return undefined as T;
 	}
-	return (await res.json()) as T;
+	return readJson<T>(res, write);
 }
 
 export const api = {
@@ -502,6 +589,7 @@ export const api = {
 				authHeader: false,
 				body: JSON.stringify({ email, password }),
 			});
+			if (!data?.session_id || !data.access_token) throw interruption(0, true);
 			install(data, true);
 			return data;
 		}),
@@ -517,7 +605,14 @@ export const api = {
 					headers: { "X-SecureLen-Session": previous.session_id },
 				});
 			} catch (error) {
-				if (!(error instanceof ApiError && error.status === 401)) throw error;
+				if (
+					!(
+						error instanceof ApiError &&
+						error.status === 401 &&
+						error.code === "unauthorized"
+					)
+				)
+					throw error;
 			}
 			endSession(previous.session_id);
 		});

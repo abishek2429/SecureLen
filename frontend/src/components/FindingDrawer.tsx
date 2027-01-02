@@ -1,10 +1,12 @@
 import { type FormEvent, type RefObject, useState } from "react";
 import type {
+	ApiError,
 	FindingDetail,
 	FixVerifyResponse,
 	GuidanceResponse,
 	ScanRow,
 } from "../api";
+import { RetryButton, useRetryDelay } from "./Recovery";
 import { Badge, formatTime, StateBanner, shortSha } from "./StatusViews";
 
 export function FindingDrawer({
@@ -16,6 +18,7 @@ export function FindingDrawer({
 	busy,
 	error,
 	onClose,
+	onRefresh,
 	onStatusChange,
 	onAddRemediation,
 	onVerifyFix,
@@ -26,10 +29,18 @@ export function FindingDrawer({
 	scans: ScanRow[];
 	verifyResult: FixVerifyResponse | null;
 	busy: boolean;
-	error: string | null;
+	error: ApiError | null;
+	onRefresh: () => void;
 	onClose: () => void;
-	onStatusChange: (status: string, rationale: string, scanId: string) => void;
-	onAddRemediation: (description: string, proposedChange: string) => void;
+	onStatusChange: (
+		status: string,
+		rationale: string,
+		scanId: string,
+	) => Promise<boolean>;
+	onAddRemediation: (
+		description: string,
+		proposedChange: string,
+	) => Promise<boolean>;
 	onVerifyFix: (
 		scanId: string,
 		remediationId: string,
@@ -47,24 +58,26 @@ export function FindingDrawer({
 	);
 	const [resolveOnVerify, setResolveOnVerify] = useState(false);
 
-	function submitStatus(e: FormEvent) {
+	const delay = useRetryDelay(error);
+	const blocked = busy || delay > 0 || error?.uncertain;
+	async function submitStatus(e: FormEvent) {
 		e.preventDefault();
-		if (!rationale.trim()) return;
-		onStatusChange(nextStatus, rationale.trim(), verifyScanId);
-		setRationale("");
+		if (blocked || !rationale.trim()) return;
+		if (await onStatusChange(nextStatus, rationale.trim(), verifyScanId))
+			setRationale("");
 	}
 
-	function submitRemediation(e: FormEvent) {
+	async function submitRemediation(e: FormEvent) {
 		e.preventDefault();
-		if (!remDesc.trim()) return;
-		onAddRemediation(remDesc.trim(), remChange.trim());
+		if (blocked || !remDesc.trim()) return;
+		if (!(await onAddRemediation(remDesc.trim(), remChange.trim()))) return;
 		setRemDesc("");
 		setRemChange("");
 	}
 
 	function submitVerify(e: FormEvent) {
 		e.preventDefault();
-		if (!verifyScanId) return;
+		if (blocked || !verifyScanId) return;
 		onVerifyFix(
 			verifyScanId,
 			selectedRemId,
@@ -110,7 +123,22 @@ export function FindingDrawer({
 			</div>
 
 			{error ? (
-				<StateBanner state="error" title="Action failed" detail={error} />
+				<StateBanner
+					state="error"
+					title={
+						error.uncertain ? "Change unconfirmed" : "Finding request failed"
+					}
+					detail={error.message}
+					action={
+						!busy && (
+							<RetryButton
+								error={error}
+								label="Check finding"
+								onRetry={onRefresh}
+							/>
+						)
+					}
+				/>
 			) : null}
 
 			{finding.advisory.advisory_id ? (
@@ -224,6 +252,7 @@ export function FindingDrawer({
 					<input
 						type="text"
 						required
+						readOnly={busy}
 						value={rationale}
 						onChange={(e) => setRationale(e.target.value)}
 						placeholder="Required rationale..."
@@ -232,7 +261,7 @@ export function FindingDrawer({
 					/>
 					<button
 						type="submit"
-						disabled={busy}
+						disabled={blocked}
 						className="rounded-md bg-slate-900 px-3 py-1.5 text-xs font-medium text-white hover:bg-slate-800 disabled:opacity-50"
 					>
 						Apply status transition
@@ -293,7 +322,7 @@ export function FindingDrawer({
 					</label>
 					<button
 						type="submit"
-						disabled={busy || !verifyScanId}
+						disabled={blocked || !verifyScanId}
 						className="rounded-md bg-blue-600 px-3 py-1.5 text-xs font-medium text-white hover:bg-blue-700 disabled:opacity-50"
 					>
 						Run scoped retest
@@ -326,6 +355,7 @@ export function FindingDrawer({
 				<input
 					type="text"
 					required
+					readOnly={busy}
 					value={remDesc}
 					onChange={(e) => setRemDesc(e.target.value)}
 					placeholder="Describe the remediation plan..."
@@ -334,6 +364,7 @@ export function FindingDrawer({
 				/>
 				<textarea
 					rows={2}
+					readOnly={busy}
 					value={remChange}
 					onChange={(e) => setRemChange(e.target.value)}
 					placeholder="Optional proposed code change (advisory only, never auto-applied)..."
@@ -342,7 +373,7 @@ export function FindingDrawer({
 				/>
 				<button
 					type="submit"
-					disabled={busy}
+					disabled={blocked}
 					className="rounded-md border border-slate-300 bg-white px-3 py-1.5 text-xs font-medium text-slate-800 hover:bg-slate-50 disabled:opacity-50"
 				>
 					Save remediation

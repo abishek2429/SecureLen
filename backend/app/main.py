@@ -43,7 +43,7 @@ def create_app():
             "X-SecureLen",
             "X-SecureLen-Session",
         ],
-        expose_headers=["X-Request-ID"],
+        expose_headers=["X-Request-ID", "Retry-After", "WWW-Authenticate"],
     )
     app.add_middleware(SecurityMiddleware, settings=cfg)
     for kind in [HTTPException, *EXCEPTIONS]:

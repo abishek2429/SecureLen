@@ -33,15 +33,20 @@ def check_dependencies():
     return store().ping()
 
 
-def allowed(client: str, limit: int) -> bool:
+def retry_after(client: str, limit: int) -> int:
     # A fixed window with atomic initialization and expiration across workers.
-    count = store().eval(
+    return store().eval(
         """
         local count = redis.call('INCR', KEYS[1])
         if count == 1 then redis.call('EXPIRE', KEYS[1], 60) end
-        return count
+        if count <= tonumber(ARGV[1]) then return 0 end
+        return math.max(1, math.ceil(redis.call('PTTL', KEYS[1]) / 1000))
     """,
         1,
         "securelen:auth:" + client,
+        limit,
     )
-    return count <= limit
+
+
+def allowed(client: str, limit: int) -> bool:
+    return retry_after(client, limit) == 0

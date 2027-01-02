@@ -6,13 +6,14 @@ import {
 	useState,
 } from "react";
 import {
-	ApiError,
+	type ApiError,
 	api,
 	type Discovered,
 	type GitHubPage,
 	type Project,
 	type RepositoryLink,
 } from "../api";
+import { failure, RetryButton, useRetryDelay } from "./Recovery";
 
 const field =
 	"mt-1 block w-full rounded-md border border-slate-300 bg-white px-3 py-2 text-sm";
@@ -37,7 +38,7 @@ function Picker<T extends { id: number }>({
 	const [request, setRequest] = useState({ page: 1 });
 	const { page } = request;
 	const [data, setData] = useState<GitHubPage<T>>();
-	const [error, setError] = useState("");
+	const [error, setError] = useState<ApiError | null>(null);
 	useEffect(() => {
 		let active = true;
 		load(request.page)
@@ -45,12 +46,7 @@ function Picker<T extends { id: number }>({
 				if (active) setData(result);
 			})
 			.catch((err) => {
-				if (active)
-					setError(
-						err instanceof ApiError
-							? err.message
-							: "Could not load GitHub data.",
-					);
+				if (active) setError(failure(err));
 			});
 		return () => {
 			active = false;
@@ -66,17 +62,15 @@ function Picker<T extends { id: number }>({
 	if (error)
 		return (
 			<div role="alert">
-				{error}{" "}
-				<button
-					type="button"
-					className={button}
-					onClick={() => {
-						setError("");
+				{error.message}{" "}
+				<RetryButton
+					label="Try again"
+					error={error}
+					onRetry={() => {
+						setError(null);
 						setRequest({ page });
 					}}
-				>
-					Try again
-				</button>
+				/>
 			</div>
 		);
 	if (!data) return <p role="status">Loading {label.toLowerCase()} options…</p>;
@@ -152,7 +146,8 @@ function Repositories({
 	const [repo, setRepo] = useState<Discovered>();
 	const [branch, setBranch] = useState("");
 	const [confirmed, setConfirmed] = useState(false);
-	const [error, setError] = useState("");
+	const [error, setError] = useState<ApiError | null>(null);
+	const delay = useRetryDelay(error);
 	const [busy, setBusy] = useState(false);
 	const active = useRef(true);
 	useEffect(() => {
@@ -164,9 +159,9 @@ function Repositories({
 
 	async function submit(event: FormEvent) {
 		event.preventDefault();
-		if (!repo || !confirmed || !branch.trim() || busy) return;
+		if (!repo || !confirmed || !branch.trim() || busy || delay) return;
 		setBusy(true);
-		setError("");
+		setError(null);
 		try {
 			const result = await api.connectRepository(project.id, {
 				installation_id: installationId,
@@ -176,12 +171,7 @@ function Repositories({
 			});
 			if (active.current) onConnected(result, branch.trim());
 		} catch (err) {
-			if (active.current)
-				setError(
-					err instanceof ApiError
-						? err.message
-						: "Could not connect the repository.",
-				);
+			if (active.current) setError(failure(err));
 		} finally {
 			if (active.current) setBusy(false);
 		}
@@ -200,7 +190,7 @@ function Repositories({
 						setRepo(item);
 						setBranch(item?.default_branch ?? "");
 						setConfirmed(false);
-						setError("");
+						setError(null);
 					}}
 				/>
 				{repo && (
@@ -215,7 +205,7 @@ function Repositories({
 								onChange={(e) => {
 									setBranch(e.target.value);
 									setConfirmed(false);
-									setError("");
+									setError(null);
 								}}
 							/>
 						</label>
@@ -234,13 +224,13 @@ function Repositories({
 						</label>
 						{error && (
 							<p className="text-red-700" role="alert">
-								{error}
+								{error.message}
 							</p>
 						)}
 						<button
 							className="rounded-md bg-blue-600 px-4 py-2 font-medium text-white disabled:opacity-50"
 							type="submit"
-							disabled={!confirmed || !branch.trim()}
+							disabled={!confirmed || !branch.trim() || busy || delay > 0}
 						>
 							{busy ? "Connecting…" : "Connect repository"}
 						</button>

@@ -250,3 +250,77 @@ def test_replacement_login_clears_old_workspace(secure_site):
     assert restored.value.status == 200
     second.get_by_text("Create your first project").wait_for()
     assert second.get_by_text("Private workspace").count() == 0
+
+
+def test_dashboard_recovery(secure_site):
+    from playwright.sync_api import expect
+
+    origin, page = secure_site
+    page.route(
+        REFRESH,
+        lambda route: route.fulfill(
+            status=429, headers={"Retry-After": "2"}, body="private gateway details"
+        ),
+        times=1,
+    )
+    page.goto(origin)
+    expect(page.get_by_role("alert")).to_contain_text("Too many requests")
+    expect(page.get_by_role("alert")).not_to_contain_text("private")
+    retry = page.get_by_role("button", name="Retry session check")
+    expect(retry).to_be_disabled()
+    with page.expect_response(REFRESH) as check:
+        retry.click()
+    assert check.value.status == 401
+    register(page)
+
+    projects = "**/api/v1/projects?limit=100"
+    page.route(projects, lambda route: route.fulfill(status=503), times=1)
+    page.reload()
+    page.get_by_text("Could not load projects.").wait_for()
+    button(page, "Settings").click()
+    draft = page.get_by_label("Display name")
+    draft.fill("My unsaved edit")
+    with page.expect_response(projects) as listing:
+        button(page, "Retry projects").click()
+    assert listing.value.status == 200
+    expect(draft).to_have_value("My unsaved edit")
+    profile = "**/api/v1/users/me"
+    page.route(profile, lambda route: route.abort(), times=1)
+    button(page, "Save profile").click()
+    expect(button(page, "Save profile")).to_be_disabled()
+    with page.expect_response(profile) as saved:
+        button(page, "Check saved profile").click()
+    assert saved.value.request.method == "GET"
+    page.get_by_text("Saved display name is “Local reviewer”.").wait_for()
+    expect(draft).to_have_value("My unsaved edit")
+    expect(button(page, "Save profile")).to_be_enabled()
+    button(page, "Overview").click()
+    name = page.get_by_label("New project name")
+    name.fill("Recovery project")
+
+    # Simulate a lost response only after the real API has committed the write.
+    page.evaluate("""() => {
+        const send = window.fetch;
+        window.created = [];
+        window.fetch = async (path, options) => {
+            const response = await send(path, options);
+            if (path.endsWith('/api/v1/projects') && options?.method === 'POST') {
+                window.created.push(response.status);
+                throw new TypeError('connection interrupted');
+            }
+            return response;
+        };
+    }""")
+    create = button(page, "Create project")
+    create.click()
+    expect(page.get_by_role("alert")).to_contain_text("The change may have been saved")
+    expect(name).to_have_value("Recovery project")
+    expect(create).to_be_disabled()
+    with page.expect_response(projects) as checked:
+        button(page, "Check projects").click()
+    page.get_by_text("No repositories connected to this project").wait_for()
+    assert [item["name"] for item in checked.value.json()["items"]] == [
+        "Recovery project"
+    ]
+    assert page.evaluate("window.created") == [201]
+    refresh_cookie(page)

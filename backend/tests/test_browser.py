@@ -247,6 +247,19 @@ def test_dashboard_journey(
         impact.publish((repo, initial, key, inbox))
         pending_approval()
         review_history(page, fake.sha, "FULL")
+        button(page, "Overview").click()
+        page.route(
+            "**/reports/repositories/*/summary",
+            lambda route: route.fulfill(status=503),
+            times=1,
+        )
+        button(page, "Refresh status").click()
+        stale = page.get_by_text("Showing the last loaded repository data")
+        expect(stale).to_be_visible()
+        expect(page.get_by_text("Latest synchronization · COMPLETED")).to_be_visible()
+        button(page, "Retry repository data").click()
+        expect(button(page, "Refresh status")).to_be_enabled()
+        expect(stale).not_to_be_visible()
         button(page, "Red Team").click()
         page.get_by_text("PENDING_APPROVAL", exact=True).wait_for()
         button(page, "Deny").click()
@@ -274,8 +287,23 @@ def test_dashboard_journey(
         viewport(page, 1280)
         button(page, "Inspect").click()
         page.get_by_text("No AI used").wait_for()
-        page.get_by_label("Remediation description").fill("Review synthetic marker")
-        button(page, "Save remediation").click()
+        description = page.get_by_label("Remediation description")
+        description.fill("Review synthetic marker")
+        save = button(page, "Save remediation")
+        page.route(
+            "**/blue-team/findings/*/remediations",
+            lambda route: route.fulfill(status=503),
+            times=1,
+        )
+        save.click()
+        expect(details.get_by_role("alert")).to_contain_text("Change unconfirmed")
+        expect(save).to_be_disabled()
+        expect(description).to_have_value("Review synthetic marker")
+        button(page, "Check finding").click()
+        expect(save).to_be_enabled()
+        expect(description).to_have_value("Review synthetic marker")
+        save.click()
+        expect(description).to_have_value("")
         retest(page, initial["id"], "STILL_PRESENT", "OPEN")
         button(page, "Close").click()
 

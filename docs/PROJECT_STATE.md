@@ -1,8 +1,8 @@
 # SecureLen project state
 
 - **Deferred** — Prompt 20 live verification is on hold at user request. [Read-only verification](GITHUB_INTEGRATION.md#verify-a-designated-test-installation) is available. The workspace has no configured SecureLen GitHub App, designated test installation or approved HTTPS webhook URL.
-- **Last completed locally** — Prompt 28 verified [multi-tab HTTPS sessions](EVALUATION_AND_HARDENING.md#local-https-sessions), queued logout and account replacement.
-- **Next** — Proposed Prompt 29, verify dashboard recovery after rate limits and temporary API outages, with clear retry guidance and no automatic replay of uncertain writes. Leave production deployment and live App verification on hold.
+- **Last completed locally** — Prompt 29 verified [dashboard recovery](USER_GUIDE.md#recovering-from-an-interruption) after throttling, service outages and lost write responses.
+- **Next** — Proposed Prompt 30, support project selection beyond the first 100 active projects using the existing paginated API. Check navigation, selection and error recovery with disposable accounts. Keep deployment and live App verification on hold.
 - **Outstanding** — Production readiness gates remain open: verify release image provenance and advisories, review Redis 7.4 RSALv2/SSPLv1 licensing, verify target-host DB grants, provision TLS ingress and isolated storage, verify live GitHub App + webhook delivery, automate live scanner execution (Prompts 08/11), add multi-user RBAC (Prompt 12), configure an approved AI provider if desired (Prompt 14), and provision an isolated lab before enabling dynamic execution (Prompt 15).
 
 ## Working foundation
@@ -43,6 +43,8 @@
 
 - 28 serializes cookie changes using Web Locks. BroadcastChannel clears stale workspaces without transmitting credentials. The [API session binding](API_DESIGN.md#authentication-and-access) reuses the existing session UUID. No migration or new dependency. Each tab retains its own bearer. Alternating tabs can consume additional auth requests.
 
+- 29 adds [interruption recovery](USER_GUIDE.md#recovering-from-an-interruption) using existing React state, Fetch, Redis and the browser harness. A single [confirmed bearer rejection](API_DESIGN.md#authentication-and-access) can trigger renewal and retry. Timeouts, service errors and lost replies never trigger automatic resubmission. No new dependencies or migration.
+
 ## Decisions and blockers
 
 Retain the modular backend and workers. Synchronization cannot certify coverage. Preserve branch-specific trusted state and unassessed findings. See [branch semantics](ARCHITECTURE.md#branch-state-contract) and [MVP priorities](PROJECT_SCOPE.md#delivery-priorities).
@@ -50,6 +52,15 @@ Retain the modular backend and workers. Synchronization cannot certify coverage.
 Live private GitHub and webhook verification requires an authorized App, test repository, secrets and reachable HTTPS ingress. Before operational use require appropriate content licenses, provenance checks, isolated execution with verified quotas and an authorized immutable snapshot resolver. Fixture inputs cannot be used as security policy. Gitleaks reports have partial coverage. Semgrep uses the experimental native CLI. OSV ran with synthetic local data only. Deployment resource limits, distributed storage locking and server license review remain open.
 
 ## Latest local checks
+
+2027-01-02 for Prompt 29.
+
+- From frontend, `npm test` passed 26 tests. `npm run lint` and `npm run build` passed. From backend, the lock check, Ruff lint and formatting passed. `uv run --locked --group browser pytest -q --tb=short` passed 133 with 96 opt-in skips.
+- The first combined browser and API run exposed a test-order issue. The diagnostic producer retained an earlier module’s retired Redis address. The test now builds its producer against the active fixture.
+- From backend, `SECURELEN_CHROMIUM="$(command -v chromium)" SECURELEN_TEST_POSTGRES=1 SECURELEN_TEST_HTTPS=1 SECURELEN_TEST_BROWSER=1 uv run --locked --group browser pytest -q --tb=short tests/test_https.py tests/test_browser.py tests/test_api.py tests/test_security.py tests/test_health.py` passed all 18 on rerun, including 14 previously skipped cases. The other 82 opt-in tests were outside this run. The [browser checks](EVALUATION_AND_HARDENING.md#local-https-sessions) covered retained drafts, stale data and a lost project response after a real commit with exactly one create request.
+- Tests use local Chromium, disposable PostgreSQL and Redis, simulated outages, mocked GitHub and signed fixture data. Deployment ingress, other browsers and live GitHub remain unverified. The [NSS host advisory](THIRD_PARTY_COMPONENTS.md#https-browser-test-tools) remains open.
+
+## Previous multi-tab checks
 
 2027-01-02 for Prompt 28.
 

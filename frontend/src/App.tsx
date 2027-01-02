@@ -31,6 +31,7 @@ import { ConnectRepository } from "./components/ConnectRepository";
 import { DependencyGraph } from "./components/DependencyGraph";
 import { FindingDrawer } from "./components/FindingDrawer";
 import { Icon } from "./components/Icon";
+import { failure, RetryButton, useRetryDelay } from "./components/Recovery";
 import { ReportPanel } from "./components/ReportPanel";
 import { SignIn } from "./components/SignIn";
 import {
@@ -41,7 +42,7 @@ import {
 } from "./components/StatusViews";
 import { type Tab, Workspace } from "./components/Workspace";
 
-import { sessionGeneration, subscribeSession } from "./session";
+import { credentials, sessionGeneration, subscribeSession } from "./session";
 
 export default function App() {
 	const generation = useSyncExternalStore(
@@ -54,6 +55,7 @@ export default function App() {
 }
 
 function Dashboard({ restore }: { restore: boolean }) {
+	const [restoreError, setRestoreError] = useState<ApiError | null>(null);
 	const [booting, setBooting] = useState(restore);
 	const [user, setUser] = useState<Profile | null>(null);
 	const [notice, setNotice] = useState<string | null>(null);
@@ -85,7 +87,11 @@ function Dashboard({ restore }: { restore: boolean }) {
 	const [verifyResult, setVerifyResult] = useState<FixVerifyResponse | null>(
 		null,
 	);
-	const [drawerError, setDrawerError] = useState<string | null>(null);
+	const [drawerError, setDrawerError] = useState<ApiError | null>(null);
+	const [signOutError, setSignOutError] = useState<ApiError | null>(null);
+	const [profileError, setProfileError] = useState<ApiError | null>(null);
+	const [profileCheckRequired, setProfileCheckRequired] = useState(false);
+	const profileDelay = useRetryDelay(profileError);
 	const [profileName, setProfileName] = useState("");
 
 	const currentRepo = useRef("");
@@ -98,7 +104,16 @@ function Dashboard({ restore }: { restore: boolean }) {
 		monitored.find((b) => b.name === branchName) ??
 		monitored.find((b) => b.name === report?.repository.default_branch) ??
 		monitored[0];
-	const [catalogError, setCatalogError] = useState("");
+	const [projectError, setProjectError] = useState<ApiError | null>(null);
+	const cooldown = useRetryDelay(projectError);
+	const [projectsError, setProjectsError] = useState<ApiError | null>(null);
+	const [repositoriesError, setRepositoriesError] = useState<ApiError | null>(
+		null,
+	);
+	const catalogError = projectsError || repositoriesError;
+	const [githubError, setGithubError] = useState<ApiError | null>(null);
+	const [readError, setReadError] = useState<ApiError | null>(null);
+	const [graphError, setGraphError] = useState<ApiError | null>(null);
 
 	const [projectsLoading, setProjectsLoading] = useState(true);
 	const [findingQuery, setFindingQuery] = useState("");
@@ -128,7 +143,7 @@ function Dashboard({ restore }: { restore: boolean }) {
 		if (!repoId || repoId !== currentRepo.current) return;
 		const seq = ++requestNumber.current;
 		setLoadingRepo(true);
-		setRepoError(null);
+		setReadError(null);
 		try {
 			const [sStatus, sList, cList, fPage, rPage, rep] = await Promise.all([
 				api.syncStatus(repoId),
@@ -147,22 +162,19 @@ function Dashboard({ restore }: { restore: boolean }) {
 			setReport(rep);
 		} catch (err) {
 			if (seq !== requestNumber.current) return;
-			setRepoError(
-				err instanceof ApiError
-					? err.message
-					: "Failed to load repository data",
-			);
+			setReadError(failure(err));
 		} finally {
 			if (seq === requestNumber.current) setLoadingRepo(false);
 		}
 	}, []);
 
 	useEffect(() => {
-		if (!restore) return;
+		if (!booting) return;
+		setRestoreError(null);
 		let cancelled = false;
 		(async () => {
 			try {
-				const renewed = await refreshSession();
+				const renewed = credentials() || (await refreshSession());
 				if (renewed && !cancelled) {
 					const me = await api.me();
 					if (!cancelled) {
@@ -170,8 +182,8 @@ function Dashboard({ restore }: { restore: boolean }) {
 						setProfileName(me.display_name);
 					}
 				}
-			} catch {
-				// Stay unauthenticated when backend or session is unavailable.
+			} catch (err) {
+				if (!cancelled) setRestoreError(failure(err));
 			} finally {
 				if (!cancelled) setBooting(false);
 			}
@@ -179,51 +191,64 @@ function Dashboard({ restore }: { restore: boolean }) {
 		return () => {
 			cancelled = true;
 		};
-	}, [restore]);
+	}, [booting]);
 
 	const userId = user?.id;
+	const loadProjects = useCallback(async (checkName?: string) => {
+		setProjectsLoading(true);
+		setProjectsError(null);
+		try {
+			const page = await api.projects();
+			setProjects(page.items);
+			if (checkName) {
+				const found = page.items.find((item) => item.name === checkName);
+				setNotice(
+					found
+						? `A project named “${checkName}” is in your project list.`
+						: "Project list refreshed. Check recent projects before submitting again.",
+				);
+				if (found)
+					setNewProjectName((current) =>
+						current.trim() === checkName ? "" : current,
+					);
+			}
+			setSelectedProjectId((previous) =>
+				page.items.some((item) => item.id === previous)
+					? previous
+					: (page.items[0]?.id ?? ""),
+			);
+			setProjectError(null);
+		} catch (err) {
+			setProjectsError(failure(err));
+		} finally {
+			setProjectsLoading(false);
+		}
+	}, []);
+	const loadGithub = useCallback(async () => {
+		setGithubError(null);
+		try {
+			setGithubStatus(await api.githubStatus());
+		} catch (err) {
+			setGithubError(failure(err));
+		}
+	}, []);
+
 	useEffect(() => {
 		if (!userId) return;
-		setProjectsLoading(true);
-		let active = true;
-		api
-			.projects()
-			.then((page) => {
-				if (!active) return;
-				setProjects(page.items);
-				setSelectedProjectId((previous) =>
-					page.items.some((item) => item.id === previous)
-						? previous
-						: (page.items[0]?.id ?? ""),
-				);
-			})
-			.catch(() => {
-				if (active) setCatalogError("Could not load projects.");
-			})
-			.finally(() => {
-				if (active) setProjectsLoading(false);
-			});
-		api
-			.githubStatus()
-			.then((status) => {
-				if (active) setGithubStatus(status);
-			})
-			.catch(() => {
-				if (active) setGithubStatus(null);
-			});
-		return () => {
-			active = false;
-		};
-	}, [userId]);
+		void loadProjects();
+		void loadGithub();
+	}, [userId, loadProjects, loadGithub]);
 
+	const [listAttempt, retryList] = useState(0);
 	const [listing, setListing] = useState(false);
+	// biome-ignore lint/correctness/useExhaustiveDependencies: listAttempt explicitly retries this read.
 	useEffect(() => {
 		let active = true;
 		setRepos([]);
 		setBranchName("");
 		setSelectedRepoId("");
 		setRepoError(null);
-		setCatalogError("");
+		setRepositoriesError(null);
 		if (!selectedProjectId) {
 			setListing(false);
 			return;
@@ -236,8 +261,8 @@ function Dashboard({ restore }: { restore: boolean }) {
 				setRepos(data.items);
 				setSelectedRepoId(data.items[0]?.id ?? "");
 			})
-			.catch(() => {
-				if (active) setCatalogError("Could not load connected repositories.");
+			.catch((err) => {
+				if (active) setRepositoriesError(failure(err));
 			})
 			.finally(() => {
 				if (active) setListing(false);
@@ -245,10 +270,12 @@ function Dashboard({ restore }: { restore: boolean }) {
 		return () => {
 			active = false;
 		};
-	}, [selectedProjectId]);
+	}, [selectedProjectId, listAttempt]);
 
 	useEffect(() => {
 		currentRepo.current = selectedRepoId;
+		setReadError(null);
+		setRepoError(null);
 		findingRequest.current++;
 		setFindingQuery("");
 		setFindingLoading(false);
@@ -272,7 +299,10 @@ function Dashboard({ restore }: { restore: boolean }) {
 
 	const branchId = branch?.id;
 	const graphRevision = branch?.synchronized_sha;
+	const [graphAttempt, retryGraph] = useState(0);
+	// biome-ignore lint/correctness/useExhaustiveDependencies: graphAttempt explicitly retries this read.
 	useEffect(() => {
+		setGraphError(null);
 		setDeps(null);
 		if (!branchId || !graphRevision || !selectedRepoId) return;
 		let active = true;
@@ -281,13 +311,13 @@ function Dashboard({ restore }: { restore: boolean }) {
 			.then((result) => {
 				if (active) setDeps(result);
 			})
-			.catch(() => {
-				if (active) setRepoError("Could not load the dependency graph.");
+			.catch((err) => {
+				if (active) setGraphError(failure(err));
 			});
 		return () => {
 			active = false;
 		};
-	}, [branchId, graphRevision, selectedRepoId]);
+	}, [branchId, graphRevision, selectedRepoId, graphAttempt]);
 
 	function connected(repo: RepositoryLink, name: string) {
 		if (repo.project_id !== selectedProjectId) return;
@@ -318,19 +348,68 @@ function Dashboard({ restore }: { restore: boolean }) {
 		}
 	}
 
+	async function decide(review: RedTeamReview, approve: boolean) {
+		if (busy) return;
+		setBusy(true);
+		setRepoError(null);
+		try {
+			if (approve) await api.approveRedTeam(review.id, review.policy_digest);
+			else await api.denyRedTeam(review.id, "Denied from console");
+			await loadRepoData(selectedRepoId);
+		} catch (err) {
+			if (currentRepo.current === selectedRepoId)
+				setRepoError(failure(err).message);
+		} finally {
+			setBusy(false);
+		}
+	}
 	async function handleLogout() {
 		try {
+			if (signOutError?.retryAt && signOutError.retryAt > Date.now()) return;
+			setSignOutError(null);
 			await api.logout();
-		} catch {
-			setRepoError(
-				"Could not confirm sign out. Retry before leaving this browser.",
-			);
-			return;
+		} catch (err) {
+			setSignOutError(failure(err));
+		}
+	}
+
+	async function saveProfile(e: FormEvent) {
+		e.preventDefault();
+		if (busy || profileDelay || profileCheckRequired) return;
+		setBusy(true);
+		setProfileError(null);
+		setNotice(null);
+		try {
+			const updated = await api.updateProfile(profileName.trim());
+			setUser(updated);
+			setNotice("Profile updated.");
+		} catch (err) {
+			const error = failure(err);
+			setProfileError(error);
+			setProfileCheckRequired(error.uncertain);
+		} finally {
+			setBusy(false);
+		}
+	}
+
+	async function checkSavedProfile() {
+		setBusy(true);
+		try {
+			const saved = await api.me();
+			setUser(saved);
+			setProfileError(null);
+			setProfileCheckRequired(false);
+			setNotice(`Saved display name is “${saved.display_name}”.`);
+		} catch (err) {
+			setProfileError(failure(err));
+		} finally {
+			setBusy(false);
 		}
 	}
 
 	async function handleCreateProject(e: FormEvent) {
 		e.preventDefault();
+		if (busy || projectError?.uncertain || cooldown) return;
 		if (!newProjectName.trim()) {
 			setRepoError("Enter a project name.");
 			return;
@@ -338,14 +417,14 @@ function Dashboard({ restore }: { restore: boolean }) {
 		setBusy(true);
 		setRepoError(null);
 		try {
+			setNotice(null);
+			setProjectError(null);
 			const created = await api.createProject(newProjectName.trim());
 			setProjects((prev) => [created, ...prev]);
 			setSelectedProjectId(created.id);
 			setNewProjectName("");
 		} catch (err) {
-			setRepoError(
-				err instanceof ApiError ? err.message : "Could not create project",
-			);
+			setProjectError(failure(err));
 		} finally {
 			setBusy(false);
 		}
@@ -369,11 +448,7 @@ function Dashboard({ restore }: { restore: boolean }) {
 			setGuidance(guide);
 		} catch (err) {
 			if (sequence !== findingRequest.current) return;
-			setDrawerError(
-				err instanceof ApiError
-					? err.message
-					: "Could not load finding details",
-			);
+			setDrawerError(failure(err));
 		} finally {
 			if (sequence === findingRequest.current) setFindingLoading(false);
 		}
@@ -405,6 +480,9 @@ function Dashboard({ restore }: { restore: boolean }) {
 		return (
 			<SignIn
 				booting={booting}
+				restoreError={restoreError}
+				checkSession={() => setBooting(true)}
+				clearRestoreError={() => setRestoreError(null)}
 				onLogin={(me) => {
 					setUser(me);
 					setProfileName(me.display_name);
@@ -433,6 +511,7 @@ function Dashboard({ restore }: { restore: boolean }) {
 				<input
 					type="text"
 					required
+					readOnly={busy || projectError?.uncertain}
 					value={newProjectName}
 					onChange={(e) => setNewProjectName(e.target.value)}
 					placeholder="Project name"
@@ -440,8 +519,12 @@ function Dashboard({ restore }: { restore: boolean }) {
 					className="mt-2 block h-12 w-full rounded-lg border border-slate-300 px-3 font-normal"
 				/>
 			</label>
-			<button type="submit" disabled={busy} className="primary">
-				Create project
+			<button
+				type="submit"
+				disabled={busy || !!projectError?.uncertain || cooldown > 0}
+				className="primary"
+			>
+				Create project{cooldown > 0 && ` (${cooldown}s)`}
 			</button>
 		</form>
 	);
@@ -478,12 +561,21 @@ function Dashboard({ restore }: { restore: boolean }) {
 					{notice}
 				</p>
 			)}
-			{repoError ? (
+			{signOutError && (
 				<StateBanner
 					state="error"
-					title="Backend request failed"
-					detail={repoError}
+					title="Could not confirm sign out. Retry before leaving this browser."
+					action={
+						<RetryButton
+							error={signOutError}
+							label="Retry sign out"
+							onRetry={handleLogout}
+						/>
+					}
 				/>
+			)}
+			{repoError ? (
+				<StateBanner state="error" title="Request problem" detail={repoError} />
 			) : null}
 
 			{(waiting || loadingRepo) && (
@@ -498,29 +590,71 @@ function Dashboard({ restore }: { restore: boolean }) {
 					}
 				/>
 			)}
-			{repoError && selectedRepoId && !report && (
-				<button
-					type="button"
-					className="primary"
-					onClick={() => loadRepoData(selectedRepoId)}
-				>
-					Retry
-				</button>
-			)}
-			{catalogError && (
+			{readError && selectedRepoId && (
 				<StateBanner
-					state="error"
-					title={catalogError}
+					state={report ? "stale" : "error"}
+					title={
+						report
+							? "Showing the last loaded repository data"
+							: "Could not load repository data"
+					}
+					detail={readError.message}
 					action={
-						<button
-							type="button"
-							className="font-semibold underline"
-							onClick={() => window.location.reload()}
-						>
-							Retry
-						</button>
+						<RetryButton
+							error={readError}
+							label="Retry repository data"
+							onRetry={() => loadRepoData(selectedRepoId)}
+						/>
 					}
 				/>
+			)}
+			{catalogError ? (
+				<StateBanner
+					state="error"
+					title={
+						projectsError
+							? "Could not load projects."
+							: "Could not load connected repositories."
+					}
+					detail={catalogError.message}
+					action={
+						<RetryButton
+							error={catalogError}
+							label={projectsError ? "Retry projects" : "Retry repositories"}
+							onRetry={() =>
+								projectsError
+									? loadProjects(
+											projectError?.uncertain
+												? newProjectName.trim()
+												: undefined,
+										)
+									: retryList((n) => n + 1)
+							}
+						/>
+					}
+				/>
+			) : (
+				projectError &&
+				!projectsLoading && (
+					<StateBanner
+						state="error"
+						title={
+							projectError.uncertain
+								? "Project creation unconfirmed"
+								: "Could not create project"
+						}
+						detail={projectError.message}
+						action={
+							projectError.uncertain && (
+								<RetryButton
+									error={projectError}
+									label="Check projects"
+									onRetry={() => loadProjects(newProjectName.trim())}
+								/>
+							)
+						}
+					/>
+				)
 			)}
 			{section === "overview" &&
 				(!projects.length ? (
@@ -547,7 +681,7 @@ function Dashboard({ restore }: { restore: boolean }) {
 								branch={branch}
 								sync={syncStatus}
 								selectBranch={setBranchName}
-								busy={busy || loadingRepo}
+								busy={busy || loadingRepo || !!readError}
 								request={requestWork}
 								refresh={() => loadRepoData(selectedRepoId)}
 							/>
@@ -713,7 +847,7 @@ function Dashboard({ restore }: { restore: boolean }) {
 						<StateBanner
 							state="error"
 							title="Could not inspect finding"
-							detail={drawerError}
+							detail={drawerError.message}
 						/>
 					)}
 					{activeFinding ? (
@@ -723,7 +857,8 @@ function Dashboard({ restore }: { restore: boolean }) {
 							guidance={guidance}
 							scans={scans}
 							verifyResult={verifyResult}
-							busy={busy}
+							busy={busy || findingLoading}
+							onRefresh={() => openFinding(activeFinding.id)}
 							error={drawerError}
 							drawerRef={drawer}
 							onClose={closeFinding}
@@ -744,13 +879,11 @@ function Dashboard({ restore }: { restore: boolean }) {
 									if (sequence === findingRequest.current)
 										setActiveFinding(updated);
 									await loadRepoData(selectedRepoId);
+									return true;
 								} catch (err) {
 									if (sequence === findingRequest.current)
-										setDrawerError(
-											err instanceof ApiError
-												? err.message
-												: "Status update failed",
-										);
+										setDrawerError(failure(err));
+									return false;
 								} finally {
 									setBusy(false);
 								}
@@ -769,13 +902,11 @@ function Dashboard({ restore }: { restore: boolean }) {
 									});
 									if (sequence === findingRequest.current)
 										await openFinding(activeFinding.id);
+									return true;
 								} catch (err) {
 									if (sequence === findingRequest.current)
-										setDrawerError(
-											err instanceof ApiError
-												? err.message
-												: "Could not save remediation",
-										);
+										setDrawerError(failure(err));
+									return false;
 								} finally {
 									setBusy(false);
 								}
@@ -797,11 +928,7 @@ function Dashboard({ restore }: { restore: boolean }) {
 									await loadRepoData(selectedRepoId);
 								} catch (err) {
 									if (sequence === findingRequest.current)
-										setDrawerError(
-											err instanceof ApiError
-												? err.message
-												: "Retest verification failed",
-										);
+										setDrawerError(failure(err));
 								} finally {
 									setBusy(false);
 								}
@@ -812,7 +939,22 @@ function Dashboard({ restore }: { restore: boolean }) {
 			) : null}
 
 			{section === "dependencies" ? (
-				<DependencyGraph key={branchId} data={deps} />
+				graphError ? (
+					<StateBanner
+						state="error"
+						title="Could not load the dependency graph."
+						detail={graphError.message}
+						action={
+							<RetryButton
+								label="Retry graph"
+								onRetry={() => retryGraph((n) => n + 1)}
+								error={graphError}
+							/>
+						}
+					/>
+				) : (
+					<DependencyGraph key={branchId} data={deps} />
+				)
 			) : null}
 
 			{section === "commits" ? (
@@ -901,22 +1043,16 @@ function Dashboard({ restore }: { restore: boolean }) {
 										<div className="mt-3 flex gap-2">
 											<button
 												type="button"
-												onClick={() =>
-													api
-														.approveRedTeam(rt.id, rt.policy_digest)
-														.then(() => loadRepoData(selectedRepoId))
-												}
+												disabled={busy || loadingRepo || !!readError}
+												onClick={() => decide(rt, true)}
 												className="rounded bg-blue-600 px-2.5 py-1 text-white"
 											>
 												Approve
 											</button>
 											<button
 												type="button"
-												onClick={() =>
-													api
-														.denyRedTeam(rt.id, "Denied from console")
-														.then(() => loadRepoData(selectedRepoId))
-												}
+												disabled={busy || loadingRepo || !!readError}
+												onClick={() => decide(rt, false)}
 												className="rounded border border-slate-300 px-2.5 py-1"
 											>
 												Deny
@@ -941,28 +1077,31 @@ function Dashboard({ restore }: { restore: boolean }) {
 			{section === "settings" ? (
 				<div className="grid gap-6 md:grid-cols-2">
 					<form
-						onSubmit={async (e) => {
-							e.preventDefault();
-							setBusy(true);
-							try {
-								const updated = await api.updateProfile(profileName.trim());
-								setUser(updated);
-								setRepoError(null);
-								setNotice("Profile updated.");
-							} catch (err) {
-								setNotice(null);
-								setRepoError(
-									err instanceof ApiError
-										? err.message
-										: "Profile update failed.",
-								);
-							} finally {
-								setBusy(false);
-							}
-						}}
+						onSubmit={saveProfile}
 						className="space-y-3 rounded-lg border border-slate-200 bg-white p-5"
 					>
 						<h2 className="text-base font-semibold">Profile settings</h2>
+						{profileError && (
+							<StateBanner
+								state="error"
+								title={
+									profileCheckRequired
+										? "Profile update unconfirmed"
+										: "Could not update profile"
+								}
+								detail={profileError.message}
+								action={
+									profileCheckRequired &&
+									!busy && (
+										<RetryButton
+											label="Check saved profile"
+											error={profileError}
+											onRetry={checkSavedProfile}
+										/>
+									)
+								}
+							/>
+						)}
 						<label htmlFor="profile-name" className="block text-sm font-medium">
 							Display name
 						</label>
@@ -979,7 +1118,7 @@ function Dashboard({ restore }: { restore: boolean }) {
 						<p className="text-xs text-slate-600">{user.email}</p>
 						<button
 							type="submit"
-							disabled={busy}
+							disabled={busy || profileDelay > 0 || !!profileCheckRequired}
 							className="rounded-md bg-blue-600 px-3 py-1.5 text-sm font-medium text-white"
 						>
 							Save profile
@@ -987,11 +1126,21 @@ function Dashboard({ restore }: { restore: boolean }) {
 					</form>
 					<div className="space-y-3 rounded-lg border border-slate-200 bg-white p-5">
 						<h2 className="text-sm font-semibold">GitHub App integration</h2>
-						{githubStatus === null ? (
+						{githubError ? (
 							<StateBanner
-								state="unavailable"
+								state="error"
 								title="Integration status unavailable"
+								detail={githubError.message}
+								action={
+									<RetryButton
+										error={githubError}
+										label="Retry GitHub status"
+										onRetry={loadGithub}
+									/>
+								}
 							/>
+						) : githubStatus === null ? (
+							<StateBanner state="loading" title="Checking GitHub status" />
 						) : !githubStatus.available ? (
 							<StateBanner
 								state="unavailable"

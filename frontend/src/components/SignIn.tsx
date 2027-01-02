@@ -1,21 +1,31 @@
 import { type FormEvent, useEffect, useRef, useState } from "react";
-import { ApiError, api, type Profile } from "../api";
+import { type ApiError, api, type Profile } from "../api";
 import stack from "../assets/revision-stack.svg?no-inline";
+import { credentials } from "../session";
 import { Icon } from "./Icon";
+import { failure, RetryButton, useRetryDelay } from "./Recovery";
 import { ShieldMark, StateBanner } from "./StatusViews";
 
 export function SignIn({
 	booting,
+	restoreError,
+	checkSession,
+	clearRestoreError,
 	onLogin,
 }: {
 	booting: boolean;
+	restoreError: ApiError | null;
+	checkSession: () => void;
+	clearRestoreError: () => void;
 	onLogin: (profile: Profile) => void;
 }) {
 	const [authMode, setAuthMode] = useState<"login" | "register">("login");
 	const [email, setEmail] = useState("");
 	const [password, setPassword] = useState("");
 	const [displayName, setDisplayName] = useState("");
-	const [authError, setAuthError] = useState<string | null>(null);
+	const [authError, setAuthError] = useState<ApiError | null>(null);
+	const error = authError || restoreError;
+	const delay = useRetryDelay(error);
 
 	const [busy, setBusy] = useState(false);
 	const [notice, setNotice] = useState<string | null>(null);
@@ -29,6 +39,8 @@ export function SignIn({
 	}, [authMode]);
 	async function handleAuth(e: FormEvent) {
 		e.preventDefault();
+		if (busy || booting || delay) return;
+		clearRestoreError();
 		setAuthError(null);
 		setNotice(null);
 		setBusy(true);
@@ -45,9 +57,7 @@ export function SignIn({
 				setPassword("");
 			}
 		} catch (err) {
-			setAuthError(
-				err instanceof ApiError ? err.message : "Authentication failed",
-			);
+			setAuthError(failure(err));
 		} finally {
 			setBusy(false);
 		}
@@ -88,12 +98,35 @@ export function SignIn({
 							<StateBanner state="loading" title="Checking existing session" />
 						</div>
 					)}
-					{authError && (
+					{error && (
 						<div className="mt-5">
 							<StateBanner
 								state="error"
-								title="Authentication error"
-								detail={authError}
+								title={
+									restoreError
+										? "Session check interrupted"
+										: "Authentication error"
+								}
+								detail={
+									error.uncertain
+										? login
+											? "Sign-in could not be confirmed. Check your session before signing in again."
+											: "Registration could not be confirmed. Try signing in before registering again."
+										: error.message
+								}
+								action={
+									(restoreError ||
+										(login && (error.uncertain || credentials()))) && (
+										<RetryButton
+											error={error}
+											label="Retry session check"
+											onRetry={() => {
+												setAuthError(null);
+												checkSession();
+											}}
+										/>
+									)
+								}
 							/>
 						</div>
 					)}
@@ -173,10 +206,16 @@ export function SignIn({
 						</div>
 						<button
 							type="submit"
-							disabled={busy || booting}
+							disabled={busy || booting || delay > 0}
 							className="primary mt-2 w-full"
 						>
-							{busy ? "Please wait…" : login ? "Sign in" : "Create account"}{" "}
+							{delay > 0
+								? `Wait ${delay}s`
+								: busy
+									? "Please wait…"
+									: login
+										? "Sign in"
+										: "Create account"}{" "}
 							<Icon name="arrow" />
 						</button>
 					</form>
@@ -184,7 +223,7 @@ export function SignIn({
 						{login ? "New to SecureLen?" : "Already have an account?"}{" "}
 						<button
 							type="button"
-							disabled={busy || booting}
+							disabled={busy || booting || delay > 0}
 							className="font-semibold text-blue-700 hover:underline"
 							onClick={() => {
 								setAuthMode(login ? "register" : "login");
