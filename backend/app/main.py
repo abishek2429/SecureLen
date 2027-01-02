@@ -37,7 +37,12 @@ def create_app():
         allow_origins=cfg.origins,
         allow_credentials=True,
         allow_methods=["GET", "POST", "PATCH", "DELETE"],
-        allow_headers=["Authorization", "Content-Type", "X-SecureLen"],
+        allow_headers=[
+            "Authorization",
+            "Content-Type",
+            "X-SecureLen",
+            "X-SecureLen-Session",
+        ],
         expose_headers=["X-Request-ID"],
     )
     app.add_middleware(SecurityMiddleware, settings=cfg)

@@ -213,3 +213,24 @@ async def test_refresh_single_use_under_contention(client):
         *(client.post(auth + "/refresh", headers=headers) for _ in range(2))
     )
     assert sorted(response.status_code for response in results) == [200, 401]
+
+
+async def test_stale_tab_cannot_rotate_or_revoke_replacement_session(client):
+    first = await account(client)
+    login = await client.post(auth + "/login", json=first)
+    previous = login.json()["session_id"]
+    await account(client)
+    restored = await client.post(auth + "/refresh")
+    current = restored.json()["session_id"]
+    assert current != previous
+    headers = {"X-SecureLen-Session": previous}
+    for endpoint in ("/refresh", "/logout"):
+        denied = await client.post(auth + endpoint, headers=headers)
+        assert denied.status_code == 401
+        assert "set-cookie" not in denied.headers
+    headers = {"X-SecureLen-Session": current}
+    rotated = await client.post(auth + "/refresh", headers=headers)
+    assert rotated.status_code == 200
+    assert rotated.json()["session_id"] == current
+    assert (await client.post(auth + "/logout", headers=headers)).status_code == 204
+    assert (await client.post(auth + "/refresh", headers=headers)).status_code == 401

@@ -1,10 +1,7 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
-import {
-	api,
-	type RepositoryLink,
-	repositoryLabel,
-	setAccessToken,
-} from "./api";
+import { api, type RepositoryLink, repositoryLabel } from "./api";
+
+import { endSession, install } from "./session";
 
 const link: RepositoryLink = {
 	id: "link-id",
@@ -24,7 +21,7 @@ const link: RepositoryLink = {
 };
 
 afterEach(() => {
-	setAccessToken(null);
+	endSession("fixture-session");
 	vi.unstubAllGlobals();
 });
 
@@ -56,7 +53,7 @@ describe("GitHub connection", () => {
 			)
 			.mockResolvedValueOnce(Response.json(link));
 		vi.stubGlobal("fetch", fetchMock);
-		setAccessToken("fixture");
+		install({ access_token: "fixture", session_id: "fixture-session" });
 		const installation = (await api.installations(2)).items[0];
 		const repo = (await api.discover(installation.id, 1)).items[0];
 		expect(

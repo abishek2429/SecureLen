@@ -44,6 +44,13 @@ def principal(
 
 Actor = Annotated[User, Depends(principal)]
 Refresh = Annotated[str | None, Security(cookie)]
+ExpectedSession = Annotated[
+    UUID | None,
+    Header(
+        alias="X-SecureLen-Session",
+        description="Reject a cookie belonging to a different session. Omit on initial restore.",
+    ),
+]
 
 
 def guard(
@@ -93,14 +100,28 @@ def login(data: s.Login, db: DB, request: Request, response: Response):
 
 
 @auth.post("/refresh", response_model=s.Token)
-def refresh(db: DB, request: Request, response: Response, credential: Refresh):
+def refresh(
+    db: DB,
+    request: Request,
+    response: Response,
+    credential: Refresh,
+    expected: ExpectedSession = None,
+):
     """Rotate the refresh cookie and invalidate the previous access token."""
-    return set_session(request, response, accounts.renew(db, credential or ""))
+    return set_session(
+        request, response, accounts.renew(db, credential or "", expected)
+    )
 
 
 @auth.post("/logout", status_code=204)
-def logout(db: DB, request: Request, response: Response, credential: Refresh):
-    accounts.logout(db, credential or "")
+def logout(
+    db: DB,
+    request: Request,
+    response: Response,
+    credential: Refresh,
+    expected: ExpectedSession = None,
+):
+    accounts.logout(db, credential or "", expected)
     response.delete_cookie(
         "securelen_refresh",
         path="/api/v1/auth",

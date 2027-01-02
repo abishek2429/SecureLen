@@ -1,3 +1,11 @@
+import {
+	type Credentials,
+	credentials,
+	endSession,
+	install,
+	withSessionLock,
+} from "./session";
+
 /**
  * Typed SecureLen API v1 client.
  * Access tokens stay in module memory only; never persisted in Web Storage.
@@ -376,17 +384,6 @@ const API_BASE =
 	(typeof import.meta !== "undefined" && import.meta.env?.VITE_API_BASE) ||
 	"/api/v1";
 
-let accessToken: string | null = null;
-let refreshInFlight: Promise<boolean> | null = null;
-
-export function setAccessToken(token: string | null) {
-	accessToken = token;
-}
-
-export function getAccessToken(): string | null {
-	return accessToken;
-}
-
 export function isSafeGitHubRedirect(raw: string): boolean {
 	try {
 		const parsed = new URL(raw);
@@ -419,30 +416,33 @@ async function parseError(response: Response): Promise<ApiError> {
 	}
 }
 
-export async function refreshSession(): Promise<boolean> {
-	if (refreshInFlight) return refreshInFlight;
-	refreshInFlight = (async () => {
-		try {
-			const res = await fetch(`${API_BASE}/auth/refresh`, {
-				method: "POST",
-				credentials: "include",
-				headers: { "X-SecureLen": "1" },
-			});
-			if (!res.ok) {
-				accessToken = null;
-				return false;
-			}
-			const data = (await res.json()) as { access_token: string };
-			accessToken = data.access_token;
-			return true;
-		} catch {
-			accessToken = null;
-			return false;
-		} finally {
-			refreshInFlight = null;
-		}
-	})();
-	return refreshInFlight;
+async function rotate(previous: Credentials | null): Promise<boolean> {
+	const headers = new Headers({ "X-SecureLen": "1" });
+	if (previous) headers.set("X-SecureLen-Session", previous.session_id);
+	const res = await fetch(`${API_BASE}/auth/refresh`, {
+		method: "POST",
+		credentials: "include",
+		headers,
+	});
+	if (res.status === 401 && previous) endSession(previous.session_id);
+	if (!res.ok) return false;
+	const next: Credentials = await res.json();
+	if (
+		credentials() !== previous ||
+		!next.session_id ||
+		(previous && previous.session_id !== next.session_id)
+	)
+		return false;
+	install(next);
+	return true;
+}
+
+// Only a new document may restore without an expected session.
+export function refreshSession(): Promise<boolean> {
+	const previous = credentials();
+	return withSessionLock(() =>
+		credentials() === previous ? rotate(previous) : Promise.resolve(false),
+	);
 }
 
 async function request<T>(
@@ -456,8 +456,9 @@ async function request<T>(
 	if (path.startsWith("/auth/")) {
 		headers.set("X-SecureLen", "1");
 	}
-	if (options.authHeader !== false && accessToken) {
-		headers.set("Authorization", `Bearer ${accessToken}`);
+	const sent = options.authHeader === false ? null : credentials();
+	if (sent) {
+		headers.set("Authorization", `Bearer ${sent.access_token}`);
 	}
 
 	const res = await fetch(`${API_BASE}${path}`, {
@@ -466,18 +467,18 @@ async function request<T>(
 		credentials: "include",
 	});
 
-	if (
-		res.status === 401 &&
-		options.authHeader !== false &&
-		options.retry !== false &&
-		!path.startsWith("/auth/")
-	) {
-		const renewed = await refreshSession();
-		if (renewed) {
+	if (res.status === 401 && sent && options.retry !== false) {
+		// Keep the lock through the retry. Another rotation invalidates this bearer.
+		return withSessionLock(async () => {
+			const active = credentials();
+			if (active?.session_id !== sent.session_id) throw await parseError(res);
+			if (active === sent && !(await rotate(sent))) throw await parseError(res);
 			return request<T>(path, { ...options, retry: false });
-		}
+		});
 	}
-
+	if (sent && credentials()?.session_id !== sent.session_id) {
+		throw new ApiError(401, "session_changed", "Session ended");
+	}
 	if (!res.ok) {
 		throw await parseError(res);
 	}
@@ -494,24 +495,32 @@ export const api = {
 			authHeader: false,
 			body: JSON.stringify({ email, password, display_name }),
 		}),
-	login: async (email: string, password: string) => {
-		const data = await request<{ access_token: string }>("/auth/login", {
-			method: "POST",
-			authHeader: false,
-			body: JSON.stringify({ email, password }),
-		});
-		accessToken = data.access_token;
-		return data;
-	},
-	logout: async () => {
-		try {
-			await request<void>("/auth/logout", {
+	login: (email: string, password: string) =>
+		withSessionLock(async () => {
+			const data = await request<Credentials>("/auth/login", {
 				method: "POST",
 				authHeader: false,
+				body: JSON.stringify({ email, password }),
 			});
-		} finally {
-			accessToken = null;
-		}
+			install(data, true);
+			return data;
+		}),
+	logout: () => {
+		const previous = credentials();
+		return withSessionLock(async () => {
+			if (!previous || credentials()?.session_id !== previous.session_id)
+				return;
+			try {
+				await request<void>("/auth/logout", {
+					method: "POST",
+					authHeader: false,
+					headers: { "X-SecureLen-Session": previous.session_id },
+				});
+			} catch (error) {
+				if (!(error instanceof ApiError && error.status === 401)) throw error;
+			}
+			endSession(previous.session_id);
+		});
 	},
 	me: () => request<Profile>("/users/me"),
 	updateProfile: (display_name: string) =>

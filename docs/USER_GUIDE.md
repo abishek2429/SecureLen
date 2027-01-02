@@ -4,6 +4,10 @@
 
 Use the sidebar to select a project, repository and view. On a narrow screen, **Workspace menu** opens these controls. Press Escape to close the menu and return to its button. Keyboard users can follow **Skip to content**. Changing views moves focus to the main content.
 
+## Using multiple tabs
+
+Use the same address in every tab. Active tabs in the same browser profile share sign-out. Signing in to a different account clears the previous workspace in other active tabs. Save in-progress edits before switching accounts. If a tab was suspended or your browser lacks cross-tab support, reload it to check the current session.
+
 ## User journey
 
 1. **Create an account and sign in**: Open the web console (`http://localhost:5173` locally or the configured HTTPS origin behind production ingress). Register with a 12+ character password and sign in. Access tokens stay in memory only; refresh uses an HttpOnly SameSite=Strict cookie.

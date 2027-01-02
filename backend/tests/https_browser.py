@@ -129,10 +129,11 @@ def https_page(origin, env):
             ],
         )
         try:
-            page = browser.new_page(service_workers="block")
-            page.route("**/*", restrict)
-            page.set_default_timeout(20000)
-            page.on("pageerror", lambda _: errors.append("Uncaught browser error"))
+            context = browser.new_context(service_workers="block")
+            page = context.new_page()
+            page.context.route("**/*", restrict)
+            context.set_default_timeout(20000)
+            context.on("weberror", lambda _: errors.append("Uncaught browser error"))
             yield page
             assert not errors
         finally:

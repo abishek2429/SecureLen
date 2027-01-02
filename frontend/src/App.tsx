@@ -4,6 +4,7 @@ import {
 	useEffect,
 	useRef,
 	useState,
+	useSyncExternalStore,
 } from "react";
 import {
 	ApiError,
@@ -40,8 +41,20 @@ import {
 } from "./components/StatusViews";
 import { type Tab, Workspace } from "./components/Workspace";
 
+import { sessionGeneration, subscribeSession } from "./session";
+
 export default function App() {
-	const [booting, setBooting] = useState(true);
+	const generation = useSyncExternalStore(
+		subscribeSession,
+		sessionGeneration,
+		sessionGeneration,
+	);
+	// Unmount the entire private workspace, including outstanding async callbacks.
+	return <Dashboard key={generation} restore={generation === 0} />;
+}
+
+function Dashboard({ restore }: { restore: boolean }) {
+	const [booting, setBooting] = useState(restore);
 	const [user, setUser] = useState<Profile | null>(null);
 	const [notice, setNotice] = useState<string | null>(null);
 	const [busy, setBusy] = useState(false);
@@ -145,6 +158,7 @@ export default function App() {
 	}, []);
 
 	useEffect(() => {
+		if (!restore) return;
 		let cancelled = false;
 		(async () => {
 			try {
@@ -165,7 +179,7 @@ export default function App() {
 		return () => {
 			cancelled = true;
 		};
-	}, []);
+	}, [restore]);
 
 	const userId = user?.id;
 	useEffect(() => {
@@ -313,20 +327,6 @@ export default function App() {
 			);
 			return;
 		}
-		setProjectsLoading(true);
-		setUser(null);
-		setNewProjectName("");
-		setCatalogError("");
-		setRepoError(null);
-		setGithubStatus(null);
-		setTab("overview");
-		setListing(false);
-		setNotice(null);
-		setProjects([]);
-		setRepos([]);
-		setSelectedProjectId("");
-		setSelectedRepoId("");
-		setActiveFinding(null);
 	}
 
 	async function handleCreateProject(e: FormEvent) {

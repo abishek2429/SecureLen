@@ -64,6 +64,16 @@ def reject_replay(page, stale):
     assert attempt.value.status == 401
 
 
+def expire_access(cookie):
+    with session() as db, db.begin():
+        expired = db.execute(
+            update(AuthSession)
+            .where(AuthSession.refresh_digest == digest(cookie["value"]))
+            .values(access_until=datetime.now(UTC) - timedelta(seconds=1))
+        )
+        assert expired.rowcount == 1
+
+
 def test_https_session(secure_site):
     from playwright.sync_api import Error
 
@@ -87,13 +97,7 @@ def test_https_session(secure_site):
     )
 
     # Only expire this test user's bearer. A real 401 must trigger rotation and one retry.
-    with session() as db, db.begin():
-        expired = db.execute(
-            update(AuthSession)
-            .where(AuthSession.refresh_digest == digest(original["value"]))
-            .values(access_until=datetime.now(UTC) - timedelta(seconds=1))
-        )
-        assert expired.rowcount == 1
+    expire_access(original)
     writes = []
 
     def record(response):
@@ -139,3 +143,110 @@ def test_https_session(secure_site):
     # Chromium navigates to an internal error page after certificate rejection.
     with pytest.raises(Error, match="ERR_CERT_COMMON_NAME_INVALID"):
         page.goto(live.replace(HOST, MISMATCH))
+
+
+def signed_in_tabs(origin, first):
+    first.goto(origin)
+    register(first)
+    second = first.context.new_page()
+    second.goto(origin)
+    second.get_by_label("New project name").wait_for()
+    return second
+
+
+def expired_write(page, name):
+    page.get_by_label("New project name").fill(name)
+    with page.expect_response(
+        lambda r: r.url.endswith("/api/v1/projects") and r.status == 401
+    ):
+        button(page, "Create project").click()
+
+
+def hold_renewal(first):
+    pending = []
+    first.route(REFRESH, lambda route: pending.append(route), times=1)
+    with first.expect_request(REFRESH):
+        expired_write(first, "First tab")
+    # Dispatch the intercepted request while the page waits for the server.
+    first.wait_for_function(
+        "async () => (await navigator.locks.query()).held.length > 0"
+    )
+    assert len(pending) == 1
+    return pending[0]
+
+
+def assert_signed_out(*pages):
+    for page in pages:
+        button(page, "Create account").first.wait_for(timeout=5000)
+        assert page.get_by_label("Active project").count() == 0
+        assert page.evaluate("localStorage.length === 0 && sessionStorage.length === 0")
+    assert not any(c["name"] == "securelen_refresh" for c in pages[0].context.cookies())
+
+
+def test_two_tab_session(secure_site):
+    origin, first = secure_site
+    second = signed_in_tabs(origin, first)
+    original = refresh_cookie(second)
+    expire_access(original)
+
+    # Both tabs encounter a 401 before either receives a replacement cookie.
+    held = hold_renewal(first)
+    expired_write(second, "Second tab")
+
+    def loaded(response):
+        return (
+            response.url.partition("?")[0].endswith("/repositories")
+            and response.status == 200
+        )
+
+    with first.expect_response(loaded), second.expect_response(loaded):
+        held.continue_()
+    for page in (first, second):
+        page.get_by_text("No repositories connected to this project").wait_for()
+    latest = refresh_cookie(first)
+    reject_replay(first, original)
+    first.context.add_cookies([latest])
+    with second.expect_response("**/api/v1/auth/logout") as logout:
+        button(second, "Sign out").click()
+    assert logout.value.status == 204
+    assert_signed_out(first, second)
+    reject_replay(first, latest)
+
+
+def test_logout_queued_during_renewal(secure_site):
+    origin, first = secure_site
+    second = signed_in_tabs(origin, first)
+    expire_access(refresh_cookie(second))
+    held = hold_renewal(first)
+    with second.expect_response("**/api/v1/auth/logout") as logout:
+        button(second, "Sign out").click()
+        second.wait_for_function(
+            "async () => (await navigator.locks.query()).pending.some(lock => lock.name === 'securelen.auth.v1')"
+        )
+        held.continue_()
+    assert logout.value.status == 204
+    assert_signed_out(first, second)
+    with first.expect_response(REFRESH) as restored:
+        first.reload()
+    assert restored.value.status == 401
+
+
+def test_replacement_login_clears_old_workspace(secure_site):
+    origin, first = secure_site
+    second = first.context.new_page()
+    for page in (first, second):
+        page.goto(origin)
+        button(page, "Create account").first.wait_for()
+
+    register(first)
+    first.get_by_label("New project name").fill("Private workspace")
+    button(first, "Create project").click()
+    first.get_by_text("No repositories connected to this project").wait_for()
+    register(second)
+    button(first, "Create account").first.wait_for(timeout=5000)
+    assert first.get_by_label("Active project").count() == 0
+    with second.expect_response(REFRESH) as restored:
+        second.reload()
+    assert restored.value.status == 200
+    second.get_by_text("Create your first project").wait_for()
+    assert second.get_by_text("Private workspace").count() == 0

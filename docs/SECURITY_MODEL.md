@@ -4,6 +4,12 @@ Local development assumes a trusted workstation and Docker operator. Compose pub
 
 The [deployment template](DEPLOYMENT.md) separates first-time role creation, migrations and runtime access. The API, workers and scheduler share a non-owner role with read, insert and update grants on mapped tables. Audit events are append-only for that role. The database enforces service-level restrictions and the API enforces per-owner access. Keep production credentials separate from development, and verify the restored database ACLs before cutover. The bundled proxy disables raw access and request error logs. A trusted ingress still needs redaction and client-specific throttling.
 
+## Browser session boundaries
+
+The dashboard shares a host-only HttpOnly refresh cookie across tabs. Keep all scripts on the dashboard origin trusted. Never put credentials in browser storage, lock names or BroadcastChannel messages. Same-origin messages can clear stale UI state, but only the server can authenticate or revoke a session. The [session header](API_DESIGN.md#authentication-and-access) binds a tab's retry or logout to its original session, including when the cookie has been replaced. Requests already authorized before sign-out may complete.
+
+Use a single HTTPS origin. Without Web Locks, requests queue within one document and simultaneous tabs can still contend for the single-use credential. Without BroadcastChannel or while a page is suspended, another tab may retain an old view until it processes a notification, encounters a rejected renewal or reloads. Independent profiles, origins, devices and browser storage partitions do not share these signals.
+
 ## Requirements before repository intake
 
 - Authenticate callers, verify repository grants and webhook signatures, reject replays and recheck access when queued work begins. Scope tokens to the required repository and operation.

@@ -46,6 +46,7 @@ class Profile(BaseModel):
 
 
 class Token(BaseModel):
+    session_id: UUID
     access_token: str
     token_type: Literal["Bearer"] = "Bearer"
     expires_in: int

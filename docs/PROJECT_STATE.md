@@ -1,8 +1,8 @@
 # SecureLen project state
 
 - **Deferred** — Prompt 20 live verification is on hold at user request. [Read-only verification](GITHUB_INTEGRATION.md#verify-a-designated-test-installation) is available. The workspace has no configured SecureLen GitHub App, designated test installation or approved HTTPS webhook URL.
-- **Last completed locally** — Prompt 27 verified [local HTTPS browser sessions](EVALUATION_AND_HARDENING.md#local-https-sessions) with disposable trust and real rotation and revocation.
-- **Next** — Proposed Prompt 28, check session renewal and sign-out across multiple browser tabs using the disposable HTTPS fixture. Leave production deployment and live App verification on hold.
+- **Last completed locally** — Prompt 28 verified [multi-tab HTTPS sessions](EVALUATION_AND_HARDENING.md#local-https-sessions), queued logout and account replacement.
+- **Next** — Proposed Prompt 29, verify dashboard recovery after rate limits and temporary API outages, with clear retry guidance and no automatic replay of uncertain writes. Leave production deployment and live App verification on hold.
 - **Outstanding** — Production readiness gates remain open: verify release image provenance and advisories, review Redis 7.4 RSALv2/SSPLv1 licensing, verify target-host DB grants, provision TLS ingress and isolated storage, verify live GitHub App + webhook delivery, automate live scanner execution (Prompts 08/11), add multi-user RBAC (Prompt 12), configure an approved AI provider if desired (Prompt 14), and provision an isolated lab before enabling dynamic execution (Prompt 15).
 
 ## Working foundation
@@ -41,6 +41,8 @@
 
 - 27 adds an opt-in Linux Chromium test for TLS, proxy host enforcement, renewal after access expiry, session restoration and logout. It shares the UI build and user actions with the existing browser journey. No runtime contracts or package locks changed. Review the [NSS advisory](THIRD_PARTY_COMPONENTS.md#https-browser-test-tools) before provisioning another test host.
 
+- 28 serializes cookie changes using Web Locks. BroadcastChannel clears stale workspaces without transmitting credentials. The [API session binding](API_DESIGN.md#authentication-and-access) reuses the existing session UUID. No migration or new dependency. Each tab retains its own bearer. Alternating tabs can consume additional auth requests.
+
 ## Decisions and blockers
 
 Retain the modular backend and workers. Synchronization cannot certify coverage. Preserve branch-specific trusted state and unassessed findings. See [branch semantics](ARCHITECTURE.md#branch-state-contract) and [MVP priorities](PROJECT_SCOPE.md#delivery-priorities).
@@ -48,6 +50,14 @@ Retain the modular backend and workers. Synchronization cannot certify coverage.
 Live private GitHub and webhook verification requires an authorized App, test repository, secrets and reachable HTTPS ingress. Before operational use require appropriate content licenses, provenance checks, isolated execution with verified quotas and an authorized immutable snapshot resolver. Fixture inputs cannot be used as security policy. Gitleaks reports have partial coverage. Semgrep uses the experimental native CLI. OSV ran with synthetic local data only. Deployment resource limits, distributed storage locking and server license review remain open.
 
 ## Latest local checks
+
+2027-01-02 for Prompt 28.
+
+- Before the change, two concurrent expired writes produced competing refreshes (200 and 401) and just one project. Using the [HTTPS checks](EVALUATION_AND_HARDENING.md#local-https-sessions) with system Chromium, the final run passed all four cases, including simultaneous writes, logout waiting for rotation and a second account replacing the first. Repository reads finish before replay tests manipulate cookies. The existing [dashboard journey](EVALUATION_AND_HARDENING.md#browser-journey) passed separately.
+- From backend, `uv run --locked --group browser pytest -q --tb=short` passed 133 and skipped 95. `SECURELEN_TEST_POSTGRES=1 uv run --locked --group browser pytest -q tests/test_api.py tests/test_security.py tests/test_health.py --tb=short` passed 12 including eight of those skips. With the five browser cases, 82 opt-in tests remained outside this run. All 14 frontend tests, lint, production build, Ruff lint and formatting, and lock validation passed.
+- Verified active Chromium tabs sharing one profile on loopback. Suspended pages, other engines, deployment ingress and live GitHub remain outside this verification. The [NSS test host advisory](THIRD_PARTY_COMPONENTS.md#https-browser-test-tools) remains open.
+
+## Previous HTTPS checks
 
 2027-01-02 for Prompt 27.
 

@@ -4,6 +4,7 @@ from datetime import UTC, datetime, timedelta
 from hashlib import sha256
 from secrets import token_urlsafe
 from threading import BoundedSemaphore
+from uuid import UUID
 
 from argon2 import PasswordHasher
 from argon2.exceptions import VerificationError
@@ -61,6 +62,7 @@ def issue(db: Session, row: AuthSession):
     db.commit()
     return (
         schemas.Token(
+            session_id=row.id,
             access_token=access,
             expires_in=int((row.access_until - now).total_seconds()),
         ),
@@ -106,7 +108,7 @@ def current_user(db: Session, access: str) -> User:
     return user
 
 
-def refresh_session(db: Session, refresh: str) -> AuthSession:
+def refresh_session(db: Session, refresh: str, expected: UUID | None) -> AuthSession:
     row = db.scalar(
         select(AuthSession)
         .join(User)
@@ -117,16 +119,20 @@ def refresh_session(db: Session, refresh: str) -> AuthSession:
         )
         .with_for_update(of=AuthSession)
     )
-    if row is None or row.expires_at <= datetime.now(UTC):
+    if (
+        row is None
+        or row.expires_at <= datetime.now(UTC)
+        or (expected is not None and row.id != expected)
+    ):
         raise InvalidCredentials
     return row
 
 
-def renew(db: Session, refresh: str):
-    return issue(db, refresh_session(db, refresh))
+def renew(db: Session, refresh: str, expected: UUID | None = None):
+    return issue(db, refresh_session(db, refresh, expected))
 
 
-def logout(db: Session, refresh: str):
-    row = refresh_session(db, refresh)
+def logout(db: Session, refresh: str, expected: UUID | None = None):
+    row = refresh_session(db, refresh, expected)
     row.revoked_at = datetime.now(UTC)
     db.commit()

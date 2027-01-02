@@ -87,3 +87,7 @@ Reuse Docker Compose profiles, libpq SCRAM password generation through the locke
 ## Local HTTPS sessions · Prompt 27
 
 Reuse the Vite preview proxy, Playwright, cryptography and the host's NSS tools for the [isolated browser check](EVALUATION_AND_HARDENING.md#local-https-sessions). This preserves real certificate and hostname checks without a persistent local CA or another ingress service. The temporary NSS database makes this test Linux-specific. See [test tool provenance and advisory](THIRD_PARTY_COMPONENTS.md#https-browser-test-tools). Production ingress verification remains a separate release gate.
+
+## Browser session coordination · Prompt 28
+
+Use browser-native [Web Locks](https://developer.mozilla.org/en-US/docs/Web/API/Web_Locks_API) for exclusive cookie changes and [BroadcastChannel](https://developer.mozilla.org/en-US/docs/Web/API/Broadcast_Channel_API) for sign-in and sign-out notifications. Reuse PostgreSQL row locking and the existing session UUID for authoritative checks. This avoids an extra session service or persisted browser credentials. See [browser boundaries and fallbacks](SECURITY_MODEL.md#browser-session-boundaries). No package, schema or license change.

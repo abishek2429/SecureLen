@@ -64,7 +64,7 @@ Use the [deployment runbook](docs/DEPLOYMENT.md) for isolated setup, migration a
 
 The [opt-in Chromium journey](docs/EVALUATION_AND_HARDENING.md#browser-journey) exercises the built dashboard, API, repository worker, signed reviews, retests and exports. It requires Docker and Playwright. It uses a local Git fixture and mocked GitHub, so no App credentials or running development servers are needed.
 
-The [local HTTPS session check](docs/EVALUATION_AND_HARDENING.md#local-https-sessions) uses Linux Chromium, NSS `certutil` and a disposable CA. It exercises cookie rotation, logout and host validation through a TLS proxy without changing machine trust settings.
+The [local HTTPS session check](docs/EVALUATION_AND_HARDENING.md#local-https-sessions) uses Linux Chromium, NSS `certutil` and a disposable CA. It exercises concurrent renewal, cross-tab sign-out, account replacement and host validation through a TLS proxy without changing machine trust settings.
 
 Format with `uv run ruff format` in backend and `npm run format` in frontend.
 
