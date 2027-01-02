@@ -14,6 +14,8 @@ SECURELEN_TEST_POSTGRES=1 SECURELEN_TEST_COMPOSE=1 \
 
 The template test renders Compose privately with generated credentials. The database rehearsal uses disposable PostgreSQL and Redis containers. It exercises role creation, repeatable migrations, readiness, account and project writes, a custom-format dump, a restore to a different database and denied privileges on both databases. It does not start the production stack or use an existing database.
 
+Run the [local HTTPS session check](EVALUATION_AND_HARDENING.md#local-https-sessions) to verify cookie renewal and logout in Chromium. The test uses an isolated loopback proxy. Verify the deployed ingress independently.
+
 ## 2. Prepare a separate configuration
 
 Keep development and production databases separate. The template uses the project name `securelen-production`. Never override it with an existing project name. An older template may share a volume with development. Identify its owner and back it up before planning a migration. **Do not initialize an existing cluster.**

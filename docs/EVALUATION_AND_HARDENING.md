@@ -45,6 +45,25 @@ Prompt 24 extends the same journey with 360 px and 1280 px viewports. It checks 
 
 The test invokes dispatch, graph preparation and signed evidence polling directly to control timing. It uses ephemeral keys and synthetic reports. This covers the browser and backend integration independently of live GitHub, external scanner execution, Beat scheduling and a deployed Compose stack. Keep the [live verification procedure](GITHUB_INTEGRATION.md#verify-a-designated-test-installation) separate.
 
+## Local HTTPS sessions
+
+Run the [HTTPS browser test](../backend/tests/test_https.py) separately on a trusted Linux workstation with Docker, the locked frontend dependencies, Playwright, Chromium and Mozilla NSS `certutil` (Debian package `libnss3-tools`). Check [test tool advisories](THIRD_PARTY_COMPONENTS.md#https-browser-test-tools) before provisioning the environment.
+
+```sh
+cd backend
+SECURELEN_TEST_POSTGRES=1 SECURELEN_TEST_HTTPS=1 \
+  SECURELEN_CHROMIUM="$(command -v chromium)" \
+  uv run --locked --group browser pytest -q tests/test_https.py
+```
+
+The test builds the dashboard and starts a [Vite preview proxy](../frontend/tests/https-preview.mjs) and Uvicorn on separate random loopback ports. Vite preserves the browser Host and Origin for API requests. FastAPI uses production settings and disposable PostgreSQL and Redis. GitHub is disabled. Chromium resolves the three test names locally. The fixture issues a short-lived server certificate and adds its CA only to a temporary NSS database under the test browser's isolated home. The issuer key remains in memory. Teardown removes the server key, certificate and trust database.
+
+- Chromium accepts the certificate for `securelen.test`. The same certificate covers `unapproved.test`, where FastAPI rejects the Host with 400. Chromium rejects `mismatch.test` at TLS. Certificate verification stays enabled.
+- Registration and login produce a host-only Secure, HttpOnly, SameSite=Strict refresh cookie scoped to `/api/v1/auth`. The dashboard leaves browser local and session storage empty. Refresh without the required header returns 403.
+- Expiring only the disposable account's access token forces a project write to return 401. The browser renews and retries once, receiving 201. A reload rotates the cookie again. Logout clears it and the session stays signed out after reload. The browser also submits the old cookie after rotation and the final one after logout. Both must return 401.
+
+Keep the [Compose rehearsal](DEPLOYMENT.md#disposable-full-stack-rehearsal) separate. This test covers a local TLS proxy, production API settings and one Chromium session. It does not verify public ingress, the deployed certificate chain, multiple browser tabs or live GitHub callbacks. If certificate verification fails, check the Chromium version, NSS database support and system clock. Never import a test CA into a persistent user or machine trust store.
+
 ## Reproducible scope-selection benchmark
 
 The original comparison below exercises a full fallback. The [paired evaluation](PERFORMANCE_EVALUATION.md) adds smaller scopes, measured Git comparisons, independently labelled controls and signed report review.

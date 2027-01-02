@@ -143,3 +143,9 @@ On 2027-01-01, `docker buildx imagetools inspect` resolved the registry index di
 - [PostgreSQL 17 Alpine](https://hub.docker.com/_/postgres) and [Redis 7 Alpine](https://hub.docker.com/_/redis) retain the existing database and broker families. No application dependencies changed.
 
 Index pins identify content. They do not attest to publisher identity, current advisory disposition or license clearance. Review manifests, signatures, target platform, notices and package inventories before updating a pin. Rebuild and retest the release images after changes.
+
+## HTTPS browser test tools
+
+2027-01-02. Prompt 27 uses the existing Playwright, Chromium, cryptography and [Vite preview](https://vite.dev/config/preview-options) components. The Linux-only test also invokes the host's Mozilla NSS `certutil` against a temporary [Chromium NSS database](https://chromium.googlesource.com/chromium/src/+/main/docs/linux/cert_management.md). No binary is bundled. Debian's `libnss3-tools` copyright file identifies MPL-2.0 and component-specific notices. Review those before redistribution.
+
+The test host had Debian 13 `libnss3-tools` and `libnss3` version `2:3.110-1+deb13u5`. The [Debian tracker for CVE-2026-149235](https://security-tracker.debian.org/tracker/CVE-2026-149235) lists that NSS source version as vulnerable. Applicability to this local certificate import was not established. Use a maintained, reviewed test image and recheck the distribution advisory before reuse. This observation concerns the test host. It does not establish the package inventory of any release image.

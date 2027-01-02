@@ -1,8 +1,8 @@
 # SecureLen project state
 
 - **Deferred** — Prompt 20 live verification is on hold at user request. [Read-only verification](GITHUB_INTEGRATION.md#verify-a-designated-test-installation) is available. The workspace has no configured SecureLen GitHub App, designated test installation or approved HTTPS webhook URL.
-- **Last completed locally** — Prompt 26 exercised the [ten-service rehearsal](DEPLOYMENT.md#disposable-full-stack-rehearsal) locally with shared read-only runtime files. The unchanged release image layout and target host still need verification.
-- **Next** — Proposed Prompt 27, verify browser sessions and proxy behavior over local HTTPS with disposable certificates. Leave production deployment and live App verification on hold.
+- **Last completed locally** — Prompt 27 verified [local HTTPS browser sessions](EVALUATION_AND_HARDENING.md#local-https-sessions) with disposable trust and real rotation and revocation.
+- **Next** — Proposed Prompt 28, check session renewal and sign-out across multiple browser tabs using the disposable HTTPS fixture. Leave production deployment and live App verification on hold.
 - **Outstanding** — Production readiness gates remain open: verify release image provenance and advisories, review Redis 7.4 RSALv2/SSPLv1 licensing, verify target-host DB grants, provision TLS ingress and isolated storage, verify live GitHub App + webhook delivery, automate live scanner execution (Prompts 08/11), add multi-user RBAC (Prompt 12), configure an approved AI provider if desired (Prompt 14), and provision an isolated lab before enabling dynamic execution (Prompt 15).
 
 ## Working foundation
@@ -39,6 +39,8 @@
 
 - 26 adds an opt-in Compose exercise for nginx, authentication, the five active worker queues, Beat and recovery. The API has a 150-second startup grace period. Existing readiness and individual probe timeouts still apply.
 
+- 27 adds an opt-in Linux Chromium test for TLS, proxy host enforcement, renewal after access expiry, session restoration and logout. It shares the UI build and user actions with the existing browser journey. No runtime contracts or package locks changed. Review the [NSS advisory](THIRD_PARTY_COMPONENTS.md#https-browser-test-tools) before provisioning another test host.
+
 ## Decisions and blockers
 
 Retain the modular backend and workers. Synchronization cannot certify coverage. Preserve branch-specific trusted state and unassessed findings. See [branch semantics](ARCHITECTURE.md#branch-state-contract) and [MVP priorities](PROJECT_SCOPE.md#delivery-priorities).
@@ -46,6 +48,14 @@ Retain the modular backend and workers. Synchronization cannot certify coverage.
 Live private GitHub and webhook verification requires an authorized App, test repository, secrets and reachable HTTPS ingress. Before operational use require appropriate content licenses, provenance checks, isolated execution with verified quotas and an authorized immutable snapshot resolver. Fixture inputs cannot be used as security policy. Gitleaks reports have partial coverage. Semgrep uses the experimental native CLI. OSV ran with synthetic local data only. Deployment resource limits, distributed storage locking and server license review remain open.
 
 ## Latest local checks
+
+2027-01-02 for Prompt 27.
+
+- The [HTTPS session test](EVALUATION_AND_HARDENING.md#local-https-sessions) and [existing browser journey](EVALUATION_AND_HARDENING.md#browser-journey) each passed separately with system Chromium 156.0.8078.79, Playwright and disposable PostgreSQL and Redis. The first HTTPS run hit a Chromium error-page navigation race after the expected certificate rejection. Running that negative check last resolved it. The final test verified actual cookie submission during both rejected replays.
+- From backend, `uv run --locked --group browser pytest -q --tb=short` passed 133 and skipped 91. `SECURELEN_TEST_POSTGRES=1 uv run --locked --group browser pytest -q tests/test_api.py tests/test_security.py tests/test_health.py --tb=short` passed 11, including seven of those skips. With the two browser tests, 82 opt-in cases remained outside this run. The lock check, Ruff lint and formatting, all 10 frontend tests, Biome and the production build passed.
+- The HTTPS proxy was Vite preview on loopback. The complete Compose image layout, deployed TLS ingress, public certificate chain, live GitHub, and non-Chromium browser behavior remain unverified.
+
+## Previous full-stack rehearsal
 
 2027-01-01 for Prompt 26.
 

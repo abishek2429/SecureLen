@@ -83,3 +83,7 @@ Use [Playwright for Python](https://playwright.dev/python/docs/intro) in the opt
 ## Local deployment rehearsal · Prompt 25
 
 Reuse Docker Compose profiles, libpq SCRAM password generation through the locked psycopg package, Alembic and PostgreSQL's native grant, dump and restore tools. This keeps bootstrap and migration credentials out of application processes without adding another service. The [deployment build inputs](THIRD_PARTY_COMPONENTS.md#deployment-build-inputs) record image provenance limits. Preserve existing data and credentials when evaluating an upgrade. The new first-run bootstrap is for a dedicated fresh database.
+
+## Local HTTPS sessions · Prompt 27
+
+Reuse the Vite preview proxy, Playwright, cryptography and the host's NSS tools for the [isolated browser check](EVALUATION_AND_HARDENING.md#local-https-sessions). This preserves real certificate and hostname checks without a persistent local CA or another ingress service. The temporary NSS database makes this test Linux-specific. See [test tool provenance and advisory](THIRD_PARTY_COMPONENTS.md#https-browser-test-tools). Production ingress verification remains a separate release gate.
